@@ -1,0 +1,30 @@
+<Application x:Class="Veigar.Renderer.Workbench.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             StartupUri="MainWindow.xaml">
+    <Application.Resources>
+        <Style TargetType="Button">
+            <Setter Property="Foreground" Value="#FFE8EDF5"/>
+            <Setter Property="Background" Value="#FF303B4A"/>
+            <Setter Property="BorderBrush" Value="#FF465365"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Foreground" Value="#FFE8EDF5"/>
+            <Setter Property="Background" Value="#FF151B23"/>
+            <Setter Property="BorderBrush" Value="#FF3A4655"/>
+            <Setter Property="CaretBrush" Value="#FFE8EDF5"/>
+            <Setter Property="Padding" Value="8,6"/>
+        </Style>
+        <Style TargetType="ComboBox">
+            <Setter Property="Foreground" Value="#FFE8EDF5"/>
+            <Setter Property="Background" Value="#FF202936"/>
+            <Setter Property="BorderBrush" Value="#FF3A4655"/>
+            <Setter Property="Padding" Value="6,5"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+    </Application.Resources>
+</Application>
