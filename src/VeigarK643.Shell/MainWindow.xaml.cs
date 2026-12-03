@@ -73,6 +73,7 @@ public partial class MainWindow : Window
     private Border? _colorPreview;
     private TextBox? _colorHexText;
     private TextBlock? _colorToolHeading;
+    private TextBlock? _activeToolHeading;
     private StackPanel? _colorSettingsSection;
     private Border? _groupSettingsPanel;
     private Button? _profileButton;

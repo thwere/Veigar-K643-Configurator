@@ -142,7 +142,7 @@ public partial class MainWindow : Window
         {
             Content = new TextBlock { Text = glyph, Tag="Icon", FontFamily = IconFontFor(glyph), FontSize = 17, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             Tag = tool, Width = 42, Height = 34, Margin = new Thickness(2,0,2,0),
-            Padding = new Thickness(0), ToolTip = tooltip, Foreground = BrushFrom("#FFDCE0E8"),
+            Padding = new Thickness(0), ToolTip = tool == EditorTool.ExperimentalInput ? null : tooltip, Foreground = BrushFrom("#FFDCE0E8"),
             Background = BrushFrom("#FF2A2E38"), BorderBrush = BrushFrom("#FF3E4350"),
             BorderThickness = new Thickness(0), Template = RoundedToolbarButtonTemplate(6), Cursor = Cursors.Hand, Focusable = false
         };
@@ -174,6 +174,10 @@ public partial class MainWindow : Window
         StackPanel root = new() { Margin = new Thickness(16, 18, 16, 14) };
         scroll.Content = root;
         ToolsPanelContent.Children.Add(scroll);
+        _activeToolHeading = CreateHeadingText("КИСТЬ", primary: true);
+        _activeToolHeading.Foreground = BrushFrom("#FFE3E5EA");
+        _activeToolHeading.Margin = new Thickness(0,0,0,10);
+        root.Children.Add(_activeToolHeading);
         TextBlock parametersHeading = CreateHeadingText("ПАРАМЕТРЫ", primary: true);
         parametersHeading.Foreground = BrushFrom("#FFE3E5EA");
         parametersHeading.Margin = new Thickness(0,0,0,16);
@@ -248,6 +252,16 @@ public partial class MainWindow : Window
         if (_activeTool == EditorTool.ExperimentalInput && tool != EditorTool.ExperimentalInput)
             StopPhysicalKeyboardCapture();
         _activeTool = tool;
+        SetHeadingText(_activeToolHeading, tool switch
+        {
+            EditorTool.Brush => "КИСТЬ",
+            EditorTool.Fill => "ЗАЛИВКА",
+            EditorTool.Select => "ВЫДЕЛЕНИЕ",
+            EditorTool.Eraser => "ЛАСТИК",
+            EditorTool.Eyedropper => "ПИПЕТКА",
+            EditorTool.ExperimentalInput => "ФИЗИЧЕСКАЯ ЗАКРАСКА",
+            _ => "ИНСТРУМЕНТ"
+        });
         foreach (Button button in _toolButtons)
         {
             bool active = button.Tag is EditorTool candidate && candidate == tool;
@@ -269,7 +283,7 @@ public partial class MainWindow : Window
             EditorTool.Fill => "Заливка: щёлкните по клавише, чтобы залить выделение или всю клавиатуру.",
             EditorTool.Select => "Выделение: щелчок — выбрать; Shift — добавить/снять; перетаскивание — рамка; Esc — снять выделение.",
             EditorTool.Eraser => "Ластик: проведите по клавишам, чтобы удалить их подсветку.",
-            EditorTool.ExperimentalInput => "Экспериментальный ввод: нажатия Veigar K643 временно подсвечивают клавиши в редакторе. Покраска пока отключена.",
+            EditorTool.ExperimentalInput => "Физическая закраска: нажимайте клавиши на Veigar K643, чтобы назначить им выбранный цвет.",
             _ => "Пипетка: щёлкните по клавише, чтобы взять её цвет."
         };
         if (tool == EditorTool.ExperimentalInput)

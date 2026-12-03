@@ -293,7 +293,18 @@ public partial class MainWindow : Window
 
         bool isPressed = sources.Count > 0;
         if (!isPressed) _physicalInputSourcesByKey.Remove(keyName);
-        if (wasPressed != isPressed) SetPhysicalInputKeyVisual(keyName, isPressed);
+        if (wasPressed != isPressed)
+        {
+            SetPhysicalInputKeyVisual(keyName, isPressed);
+            if (isPressed)
+            {
+                // Commit the currently selected palette color on the physical key-down edge.
+                // Reset the brush's per-stroke de-duplication so each physical key is independent.
+                _lastPaintedKey = null;
+                PaintKey(keyName, _currentColor);
+                _lastPaintedKey = null;
+            }
+        }
 
         ToolStatusText.Text = $"K643: {keyName} {(isKeyUp ? "отпущена" : "нажата")} · scan {keyboard.MakeCode:X2}{(isExtended ? " E0" : "")}";
         Debug.WriteLine($"Veigar K643 key {(isKeyUp ? "up" : "down")}: {keyName}; MakeCode=0x{keyboard.MakeCode:X2}; Flags=0x{keyboard.Flags:X4}; VKey=0x{keyboard.VirtualKey:X4}");
