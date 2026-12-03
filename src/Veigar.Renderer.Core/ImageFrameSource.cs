@@ -24,7 +24,13 @@ public sealed class ImageFrameSource : IFrameSource
 
     public ImageScaleMode ScaleMode { get; }
 
-    public string DisplayName => $"Static image ({ScaleMode})";
+    public string DisplayName => ScaleMode switch
+    {
+        ImageScaleMode.Stretch => "Изображение (растянуть)",
+        ImageScaleMode.Contain => "Изображение (вписать)",
+        ImageScaleMode.Cover => "Изображение (заполнить)",
+        _ => "Изображение"
+    };
 
     public void Render(PixelFrame destination, TimeSpan elapsed)
     {

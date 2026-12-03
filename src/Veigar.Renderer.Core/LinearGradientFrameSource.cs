@@ -18,7 +18,7 @@ public sealed class LinearGradientFrameSource(
 
     public GradientDirection Direction { get; } = direction;
 
-    public string DisplayName => $"Linear gradient ({Direction})";
+    public string DisplayName => $"Линейный градиент ({GetDirectionName(Direction)})";
 
     public void Render(PixelFrame destination, TimeSpan elapsed)
     {
@@ -55,4 +55,12 @@ public sealed class LinearGradientFrameSource(
             }
         }
     }
+
+    private static string GetDirectionName(GradientDirection direction) => direction switch
+    {
+        GradientDirection.Horizontal => "горизонтальный",
+        GradientDirection.Vertical => "вертикальный",
+        GradientDirection.Diagonal => "диагональный",
+        _ => "горизонтальный"
+    };
 }

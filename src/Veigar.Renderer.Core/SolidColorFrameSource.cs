@@ -4,7 +4,7 @@ public sealed class SolidColorFrameSource(RendererColor color) : IFrameSource
 {
     public RendererColor Color { get; } = color;
 
-    public string DisplayName => "Solid color";
+    public string DisplayName => "Однотонный цвет";
 
     public void Render(PixelFrame destination, TimeSpan elapsed)
     {

@@ -219,7 +219,7 @@ public partial class MainWindow : Window
 
         _targetFps = Math.Clamp(fps, 1, 120);
         UpdateTimerInterval();
-        DiagnosticTargetFpsText.Text = $"{_targetFps} FPS";
+        DiagnosticTargetFpsText.Text = $"{_targetFps} кадров/с";
         AppendLog($"Preview target rate changed to {_targetFps} FPS.");
     }
 
@@ -289,7 +289,7 @@ public partial class MainWindow : Window
         stopwatch.Stop();
 
         DiagnosticRenderTimeText.Text = $"{stopwatch.Elapsed.TotalMilliseconds:0.00} ms";
-        DiagnosticMemoryText.Text = $"{_frame.Buffer.Length / 1024d / 1024d:0.00} MiB";
+        DiagnosticMemoryText.Text = $"{_frame.Buffer.Length / 1024d / 1024d:0.00} МиБ";
         DiagnosticSourceText.Text = _source.DisplayName;
         PreviewTitleText.Text = _source.DisplayName;
         PreviewSourceBadge.Text = _source.DisplayName.ToUpperInvariant();
@@ -313,6 +313,17 @@ public partial class MainWindow : Window
         string timestamp = DateTime.Now.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture);
         LogTextBox.AppendText($"[{timestamp}] {message}{Environment.NewLine}");
         LogTextBox.ScrollToEnd();
+    }
+
+    private void Exit_Click(object sender, RoutedEventArgs e) => Close();
+
+    private void About_Click(object sender, RoutedEventArgs e)
+    {
+        MessageBox.Show(
+            "Veigar Renderer — автономная рабочая среда для разработки и проверки кадров подсветки.\n\nТекущая версия показывает только локальный предпросмотр и не отправляет данные на клавиатуру.",
+            "О Veigar Renderer",
+            MessageBoxButton.OK,
+            MessageBoxImage.Information);
     }
 
     private void SetStatus(string message) => StatusText.Text = message;
