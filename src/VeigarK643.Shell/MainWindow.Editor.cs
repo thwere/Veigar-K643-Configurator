@@ -621,7 +621,7 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape)
         {
             if (ModalOverlay.Visibility == Visibility.Visible) CloseModal();
-            else if (_activeTool == EditorTool.ExperimentalInput) SetActiveTool(EditorTool.Brush);
+            else if (_activeTool == EditorTool.ExperimentalInput) { e.Handled = true; return; }
             else if (_isGroupRemapping) ShowGroupsManager();
             else { _selectedKeys.Clear(); RenderSelection(); }
             e.Handled = true;
@@ -650,9 +650,9 @@ public partial class MainWindow : Window
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (message == WmInput && _physicalInputRegistered)
+        if (message == WmInput && _rawInputRegistered)
             return HandlePhysicalRawInput(hwnd, wParam, lParam, ref handled);
-        if (message == WmInputDeviceChange && _physicalInputRegistered)
+        if (message == WmInputDeviceChange && _rawInputRegistered)
         {
             HandlePhysicalInputDeviceChange(wParam, lParam);
             handled = true;
