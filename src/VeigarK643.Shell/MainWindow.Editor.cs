@@ -542,8 +542,9 @@ public partial class MainWindow : Window
         RestoreSnapshot(_redoHistory.Pop());
     }
 
-    private void ScheduleHardwareFrame()
+    private void ScheduleHardwareFrame(bool force = false)
     {
+        _forceHardwareFrameOnNextTick |= force;
         _hardwareUpdateTimer.Stop();
         _hardwareUpdateTimer.Start();
     }
