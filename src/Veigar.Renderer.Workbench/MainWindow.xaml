@@ -172,6 +172,8 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
                             <TextBlock Grid.Row="0" Text="Источник" Foreground="#FF606060" Margin="0,2,8,6"/>
                             <TextBlock x:Name="DiagnosticSourceText" Grid.Row="0" Grid.Column="1" Text="Однотонный цвет" FontWeight="SemiBold" Margin="0,2,0,6"/>
