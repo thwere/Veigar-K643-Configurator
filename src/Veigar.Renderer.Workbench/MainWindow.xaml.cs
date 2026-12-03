@@ -43,6 +43,7 @@ public partial class MainWindow : Window
 
         SourceSelector.SelectedIndex = 0;
         TargetFpsSelector.SelectedIndex = 1;
+        GradientDirectionSelector.SelectedIndex = 0;
         ImageScaleModeSelector.SelectedIndex = 1;
 
         _renderTimer.Tick += RenderTimer_Tick;

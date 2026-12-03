@@ -21,7 +21,7 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <TextBlock Text="TARGET RATE" Foreground="#FF9AA7B8" FontSize="10" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                    <ComboBox x:Name="TargetFpsSelector" Width="100" SelectedIndex="1"
+                    <ComboBox x:Name="TargetFpsSelector" Width="100"
                               SelectionChanged="TargetFpsSelector_SelectionChanged">
                         <ComboBoxItem Content="15 FPS" Tag="15"/>
                         <ComboBoxItem Content="30 FPS" Tag="30"/>
@@ -81,7 +81,7 @@
                             <TextBlock Text="Конечный цвет · HEX" Foreground="#FF9AA7B8" FontSize="11"/>
                             <TextBox x:Name="GradientEndBox" Text="#B452FF" Margin="0,4,0,8"/>
                             <TextBlock Text="Направление" Foreground="#FF9AA7B8" FontSize="11"/>
-                            <ComboBox x:Name="GradientDirectionSelector" SelectedIndex="0">
+                            <ComboBox x:Name="GradientDirectionSelector">
                                 <ComboBoxItem Content="Горизонтальный" Tag="Horizontal"/>
                                 <ComboBoxItem Content="Вертикальный" Tag="Vertical"/>
                                 <ComboBoxItem Content="Диагональный" Tag="Diagonal"/>
@@ -97,7 +97,7 @@
                             <Button Content="Загрузить изображение…" Click="LoadImage_Click" Background="#FF315D91"/>
                             <TextBlock x:Name="ImageFileText" Text="Файл не выбран" Foreground="#FF8E9BAD" FontSize="11" TextWrapping="Wrap" Margin="0,7,0,8"/>
                             <TextBlock Text="Масштабирование" Foreground="#FF9AA7B8" FontSize="11"/>
-                            <ComboBox x:Name="ImageScaleModeSelector" SelectedIndex="1"
+                            <ComboBox x:Name="ImageScaleModeSelector"
                                       SelectionChanged="ImageScaleModeSelector_SelectionChanged">
                                 <ComboBoxItem Content="Растянуть" Tag="Stretch"/>
                                 <ComboBoxItem Content="Вписать целиком" Tag="Contain"/>
