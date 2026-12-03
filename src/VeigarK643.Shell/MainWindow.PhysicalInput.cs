@@ -188,7 +188,7 @@ public partial class MainWindow : Window
         if (_physicalInputDeviceMatchCache.TryGetValue(deviceHandle, out bool cached)) return cached;
 
         uint length = 0;
-        uint result = GetRawInputDeviceInfo(deviceHandle, RidiDeviceName, null, ref length);
+        uint result = GetRawInputDeviceInfo(deviceHandle, RidiDeviceName, IntPtr.Zero, ref length);
         if (result == uint.MaxValue || length == 0 || length > 64 * 1024)
         {
             _physicalInputDeviceMatchCache[deviceHandle] = false;
