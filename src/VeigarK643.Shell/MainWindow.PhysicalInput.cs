@@ -239,6 +239,10 @@ public partial class MainWindow : Window
 
         ToolStatusText.Text = $"K643: {keyName} {(isKeyUp ? "отпущена" : "нажата")} · scan {keyboard.MakeCode:X2}{(isExtended ? " E0" : "")}";
         Debug.WriteLine($"Veigar K643 key {(isKeyUp ? "up" : "down")}: {keyName}; MakeCode=0x{keyboard.MakeCode:X2}; Flags=0x{keyboard.Flags:X4}; VKey=0x{keyboard.VirtualKey:X4}");
+
+        // RIDEV_NOLEGACY suppresses Escape's normal WPF key message while this mode is active.
+        if (!isKeyUp && string.Equals(keyName, "Escape", StringComparison.Ordinal))
+            SetActiveTool(EditorTool.Brush);
     }
 
     private void HandlePhysicalInputDeviceChange(IntPtr wParam, IntPtr lParam)
