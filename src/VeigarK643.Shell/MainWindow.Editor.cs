@@ -68,6 +68,7 @@ public partial class MainWindow : Window
         double hitboxLeft = left - (hitboxWidth - width) / 2;
         double hitboxTop = top - (hitboxHeight - height) / 2;
         _keyBounds[keyName].Add(new Rect(hitboxLeft, hitboxTop, hitboxWidth, hitboxHeight));
+        AddPhysicalInputKeyOverlay(keyName, left, top, width, height);
 
         Border hitbox = new()
         {
@@ -100,6 +101,12 @@ public partial class MainWindow : Window
         AddToolButton(tools, "\u26F6", "", EditorTool.Select);
         AddToolButton(tools, "\uE75C", "", EditorTool.Eraser);
         AddToolButton(tools, "\uE76D", "", EditorTool.Eyedropper);
+        tools.Children.Add(new Border
+        {
+            Width = 1, Height = 22, Background = BrushFrom("#FF515763"),
+            Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center
+        });
+        AddToolButton(tools, "⌨", "Экспериментальный физический ввод Veigar K643", EditorTool.ExperimentalInput);
         layout.Children.Add(tools);
         StackPanel right = new()
         {
@@ -135,7 +142,7 @@ public partial class MainWindow : Window
         {
             Content = new TextBlock { Text = glyph, Tag="Icon", FontFamily = IconFontFor(glyph), FontSize = 17, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             Tag = tool, Width = 42, Height = 34, Margin = new Thickness(2,0,2,0),
-            Padding = new Thickness(0), ToolTip = null, Foreground = BrushFrom("#FFDCE0E8"),
+            Padding = new Thickness(0), ToolTip = tooltip, Foreground = BrushFrom("#FFDCE0E8"),
             Background = BrushFrom("#FF2A2E38"), BorderBrush = BrushFrom("#FF3E4350"),
             BorderThickness = new Thickness(0), Template = RoundedToolbarButtonTemplate(6), Cursor = Cursors.Hand, Focusable = false
         };
@@ -238,6 +245,8 @@ public partial class MainWindow : Window
     {
         // Leaving group settings must never leave keyboard clicks in remapping mode.
         if (_isGroupRemapping || _remappingGroup is not null) ShowGroupsManager();
+        if (_activeTool == EditorTool.ExperimentalInput && tool != EditorTool.ExperimentalInput)
+            StopPhysicalKeyboardCapture();
         _activeTool = tool;
         foreach (Button button in _toolButtons)
         {
@@ -245,7 +254,7 @@ public partial class MainWindow : Window
             button.Background = BrushFrom(active ? "#FF515A6B" : "#FF2A2E38");
             button.BorderBrush = BrushFrom(active ? "#FF818B9F" : "#FF3E4350");
         }
-        bool colorTool = tool == EditorTool.Brush || tool == EditorTool.Fill || tool == EditorTool.Eyedropper;
+        bool colorTool = tool == EditorTool.Brush || tool == EditorTool.Fill || tool == EditorTool.Eyedropper || tool == EditorTool.ExperimentalInput;
         if (_colorSettingsSection is not null) _colorSettingsSection.Visibility = colorTool ? Visibility.Visible : Visibility.Collapsed;
         SetHeadingText(_colorToolHeading, tool switch
         {
@@ -260,13 +269,22 @@ public partial class MainWindow : Window
             EditorTool.Fill => "Заливка: щёлкните по клавише, чтобы залить выделение или всю клавиатуру.",
             EditorTool.Select => "Выделение: щелчок — выбрать; Shift — добавить/снять; перетаскивание — рамка; Esc — снять выделение.",
             EditorTool.Eraser => "Ластик: проведите по клавишам, чтобы удалить их подсветку.",
+            EditorTool.ExperimentalInput => "Экспериментальный ввод: нажатия Veigar K643 временно подсвечивают клавиши в редакторе. Покраска пока отключена.",
             _ => "Пипетка: щёлкните по клавише, чтобы взять её цвет."
         };
+        if (tool == EditorTool.ExperimentalInput)
+            StartPhysicalKeyboardCapture();
         if (!_toolsPanelIsOpen) SetToolsPanelOpen(true);
     }
 
     private void Keyboard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        // This tool is driven only by physical keyboard events; mouse clicks must not select or paint keys.
+        if (_activeTool == EditorTool.ExperimentalInput)
+        {
+            e.Handled = true;
+            return;
+        }
         // Recover from a stale remapping flag if its editor panel was removed unexpectedly.
         if (_isGroupRemapping && !IsGroupRemappingSessionActive) ShowGroupsManager();
         Point point = e.GetPosition(KeyHitboxCanvas);
@@ -603,12 +621,14 @@ public partial class MainWindow : Window
         if (e.Key == Key.Escape)
         {
             if (ModalOverlay.Visibility == Visibility.Visible) CloseModal();
+            else if (_activeTool == EditorTool.ExperimentalInput) SetActiveTool(EditorTool.Brush);
             else if (_isGroupRemapping) ShowGroupsManager();
             else { _selectedKeys.Clear(); RenderSelection(); }
             e.Handled = true;
             return;
         }
         if (ModalOverlay.Visibility == Visibility.Visible) return;
+        if (_activeTool == EditorTool.ExperimentalInput) return;
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Z) { Undo(); e.Handled = true; return; }
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Y) { Redo(); e.Handled = true; return; }
         if (Keyboard.Modifiers == ModifierKeys.None)
@@ -630,6 +650,14 @@ public partial class MainWindow : Window
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (message == WmInput && _physicalInputRegistered)
+            return HandlePhysicalRawInput(hwnd, wParam, lParam, ref handled);
+        if (message == WmInputDeviceChange && _physicalInputRegistered)
+        {
+            HandlePhysicalInputDeviceChange(wParam, lParam);
+            handled = true;
+            return IntPtr.Zero;
+        }
         if (message == 0x0219 && unchecked((int)wParam.ToInt64()) == 0x8000)
         {
             _reconnectAttempts = 0;

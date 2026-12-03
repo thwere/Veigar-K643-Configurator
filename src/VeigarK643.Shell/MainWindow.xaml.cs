@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmwcpDoNotRound = 1;
 
-    private enum EditorTool { Brush, Fill, Select, Eraser, Eyedropper }
+    private enum EditorTool { Brush, Fill, Select, Eraser, Eyedropper, ExperimentalInput }
     private readonly Dictionary<string, List<Border>> _keyGlows = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<Rect>> _keyBounds = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Color> _keyColors = new(StringComparer.Ordinal);
@@ -108,6 +108,7 @@ public partial class MainWindow : Window
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         Closed += (_, _) =>
         {
+            StopPhysicalKeyboardCapture();
             _profileSaveTimer.Stop();
             _hardwareUpdateTimer.Stop();
             _reconnectTimer.Stop();

@@ -10,13 +10,14 @@ A Windows WPF editor for the Redragon Veigar K643 keyboard.
 - Independent local profiles with names, colors, drag-and-drop startup priority, JSON import, and export.
 - Undo/redo history for editor operations.
 - HID Feature Report output to the supported Veigar K643 interface, including reconnect handling.
+- Experimental physical-key input mode using Windows Raw Input, filtered to the K643 USB VID/PID and visualized temporarily on the virtual keyboard. This diagnostic mode does not modify saved key colors or send RGB frames.
 - A separate layout editor utility for adjusting keyboard hitbox geometry.
 
 The keyboard layout is embedded from `assets/layout/veigar-k643-layout.json`. Its coordinates use the 599×222 artwork space. The current HID mapping is maintained in `src/VeigarK643.Shell/VeigarK643HidController.cs`.
 
 ## Version status
 
-The current development line is **v0.4.0 (pre-release)**. Versions below 1.0.0 are intended for testing and iterative development.
+The current development line is **v0.4.1 (pre-release)**. Versions below 1.0.0 are intended for testing and iterative development.
 
 ## Source structure
 
