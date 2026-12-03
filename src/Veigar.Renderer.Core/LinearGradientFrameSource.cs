@@ -40,7 +40,7 @@ public sealed class LinearGradientFrameSource(
         int width = destination.Width;
         int height = destination.Height;
         int stride = destination.Stride / sizeof(uint);
-        Span<uint> pixels = MemoryMarshal.Cast<byte, uint>(destination.Buffer);
+        Span<uint> pixels = MemoryMarshal.Cast<byte, uint>(destination.Buffer.AsSpan());
 
         switch (Direction)
         {

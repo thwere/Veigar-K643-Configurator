@@ -94,8 +94,8 @@ public sealed class ImageFrameSource : IFrameSource
         AxisSample[] yMap = BuildAxisMap(
             targetHeight, _image.Height, scaleY, offsetY, drawHeight);
 
-        ReadOnlySpan<uint> sourcePixels = MemoryMarshal.Cast<byte, uint>(_image.Buffer);
-        Span<uint> destinationPixels = MemoryMarshal.Cast<byte, uint>(result.Buffer);
+        ReadOnlySpan<uint> sourcePixels = MemoryMarshal.Cast<byte, uint>(_image.Buffer.AsSpan());
+        Span<uint> destinationPixels = MemoryMarshal.Cast<byte, uint>(result.Buffer.AsSpan());
 
         for (int y = 0; y < targetHeight; y++)
         {
@@ -158,16 +158,17 @@ public sealed class ImageFrameSource : IFrameSource
 
     private static uint BlendBgra(uint first, uint second, int weight)
     {
-        int inverse = 256 - weight;
+        uint inverse = (uint)(256 - weight);
+        uint amount = (uint)weight;
 
-        uint blue = (uint)((((first & 0x000000FFu) * inverse) +
-                            ((second & 0x000000FFu) * weight) + 128) >> 8);
-        uint green = (uint)(((((first >> 8) & 0x000000FFu) * inverse) +
-                             (((second >> 8) & 0x000000FFu) * weight) + 128) >> 8);
-        uint red = (uint)(((((first >> 16) & 0x000000FFu) * inverse) +
-                           (((second >> 16) & 0x000000FFu) * weight) + 128) >> 8);
-        uint alpha = (uint)(((((first >> 24) & 0x000000FFu) * inverse) +
-                             (((second >> 24) & 0x000000FFu) * weight) + 128) >> 8);
+        uint blue = (((first & 0x000000FFu) * inverse) +
+                     ((second & 0x000000FFu) * amount) + 128u) >> 8;
+        uint green = ((((first >> 8) & 0x000000FFu) * inverse) +
+                      (((second >> 8) & 0x000000FFu) * amount) + 128u) >> 8;
+        uint red = ((((first >> 16) & 0x000000FFu) * inverse) +
+                    (((second >> 16) & 0x000000FFu) * amount) + 128u) >> 8;
+        uint alpha = ((((first >> 24) & 0x000000FFu) * inverse) +
+                      (((second >> 24) & 0x000000FFu) * amount) + 128u) >> 8;
 
         return (alpha << 24) | (red << 16) | (green << 8) | blue;
     }

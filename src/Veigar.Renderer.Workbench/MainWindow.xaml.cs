@@ -481,8 +481,21 @@ public partial class MainWindow : Window
 
     private void SetSource(IFrameSource source)
     {
+        IFrameSource previousSource = _source;
         _source = source;
-        RenderFrame(forceDiagnostics: true);
+
+        try
+        {
+            RenderFrame(forceDiagnostics: true);
+        }
+        catch (Exception exception)
+        {
+            _source = previousSource;
+            AppendLog($"Render failed: {exception}");
+            SetStatus("Не удалось построить кадр. Предыдущий источник сохранён.");
+            return;
+        }
+
         UpdateSourceSummary(_source.DisplayName);
         UpdateRenderTimerState();
     }

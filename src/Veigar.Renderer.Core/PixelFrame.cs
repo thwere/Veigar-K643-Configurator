@@ -57,7 +57,7 @@ public sealed class PixelFrame
             ((uint)color.G << 8) |
             color.B;
 
-        MemoryMarshal.Cast<byte, uint>(_buffer).Fill(packedColor);
+        MemoryMarshal.Cast<byte, uint>(_buffer.AsSpan()).Fill(packedColor);
     }
 
     public void SetPixel(int x, int y, RendererColor color)
