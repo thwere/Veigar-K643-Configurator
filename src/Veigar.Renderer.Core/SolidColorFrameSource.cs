@@ -6,6 +6,8 @@ public sealed class SolidColorFrameSource(RendererColor color) : IFrameSource
 
     public string DisplayName => "Однотонный цвет";
 
+    public bool RequiresContinuousRendering => false;
+
     public void Render(PixelFrame destination, TimeSpan elapsed)
     {
         ArgumentNullException.ThrowIfNull(destination);

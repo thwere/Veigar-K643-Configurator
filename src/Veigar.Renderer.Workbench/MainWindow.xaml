@@ -141,12 +141,12 @@
                         <Grid ClipToBounds="True">
                             <Viewbox x:Name="PreviewViewbox" Stretch="Uniform" ClipToBounds="True">
                                 <Image x:Name="PreviewImage" Width="960" Height="540" Stretch="Fill"
-                                       SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="Fant"/>
+                                       SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="Linear"/>
                             </Viewbox>
                             <ScrollViewer x:Name="PreviewScrollViewer" Visibility="Collapsed"
                                           HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
                                 <Image x:Name="OriginalPreviewImage" Width="960" Height="540"
-                                       SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="Fant"/>
+                                       SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="Linear"/>
                             </ScrollViewer>
                         </Grid>
                     </Border>
@@ -177,12 +177,16 @@
                             <TextBlock x:Name="DiagnosticSourceText" Grid.Row="0" Grid.Column="1" Text="Однотонный цвет" FontWeight="SemiBold" Margin="0,2,0,6"/>
                             <TextBlock Grid.Row="1" Text="Частота кадров" Foreground="#FF606060" Margin="0,2,8,6"/>
                             <TextBlock x:Name="DiagnosticActualFpsText" Grid.Row="1" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
-                            <TextBlock Grid.Row="2" Text="Время рендеринга" Foreground="#FF606060" Margin="0,2,8,6"/>
-                            <TextBlock x:Name="DiagnosticRenderTimeText" Grid.Row="2" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
-                            <TextBlock Grid.Row="3" Text="Размер кадра" Foreground="#FF606060" Margin="0,2,8,6"/>
-                            <TextBlock Grid.Row="3" Grid.Column="1" Text="960 × 540" Margin="0,2,0,6"/>
-                            <TextBlock Grid.Row="4" Text="Формат" Foreground="#FF606060" Margin="0,2,8,0"/>
-                            <TextBlock Grid.Row="4" Grid.Column="1" Text="BGRA32" Margin="0,2,0,0"/>
+                            <TextBlock Grid.Row="2" Text="Генерация" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticSourceRenderTimeText" Grid.Row="2" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="3" Text="Загрузка в WPF" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticBitmapUploadTimeText" Grid.Row="3" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="4" Text="Всего на кадр" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticRenderTimeText" Grid.Row="4" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="5" Text="Размер кадра" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="960 × 540" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="6" Text="Формат" Foreground="#FF606060" Margin="0,2,8,0"/>
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="BGRA32" Margin="0,2,0,0"/>
                         </Grid>
                     </GroupBox>
 

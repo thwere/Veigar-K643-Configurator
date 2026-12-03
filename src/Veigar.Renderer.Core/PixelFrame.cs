@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace Veigar.Renderer.Core;
 
 /// <summary>
@@ -49,13 +51,13 @@ public sealed class PixelFrame
 
     public void Clear(RendererColor color)
     {
-        for (int offset = 0; offset < _buffer.Length; offset += 4)
-        {
-            _buffer[offset] = color.B;
-            _buffer[offset + 1] = color.G;
-            _buffer[offset + 2] = color.R;
-            _buffer[offset + 3] = color.A;
-        }
+        uint packedColor =
+            ((uint)color.A << 24) |
+            ((uint)color.R << 16) |
+            ((uint)color.G << 8) |
+            color.B;
+
+        MemoryMarshal.Cast<byte, uint>(_buffer).Fill(packedColor);
     }
 
     public void SetPixel(int x, int y, RendererColor color)

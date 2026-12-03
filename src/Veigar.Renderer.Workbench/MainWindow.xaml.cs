@@ -42,6 +42,10 @@ public partial class MainWindow : Window
     private bool _fullMode;
     private bool _editingGradientStart = true;
     private bool _initializing;
+    private long _lastDiagnosticsUpdateTimestamp;
+    private double _lastSourceRenderMilliseconds;
+    private double _lastBitmapUploadMilliseconds;
+    private double _lastTotalRenderMilliseconds;
 
     public MainWindow()
     {
@@ -73,10 +77,14 @@ public partial class MainWindow : Window
 
         _renderTimer.Tick += RenderTimer_Tick;
         UpdateTimerInterval();
-        _renderTimer.Start();
 
-        RenderFrame();
+        // All initial sources are static. Render once and leave the UI thread idle.
+        RenderFrame(forceDiagnostics: true);
+        UpdateSourceSummary(_source.DisplayName);
+        UpdateRenderTimerState();
+
         AppendLog("Renderer Workbench initialized.");
+        AppendLog("Static sources are rendered on change; no continuous frame loop is running.");
         AppendLog("Preview-only mode. HID output is not available.");
         SetStatus("Готово.");
         SetFullMode(false, resizeWindow: false);
@@ -135,6 +143,7 @@ public partial class MainWindow : Window
             ApplyImageSource();
             return;
         }
+
         PaletteTitle.Text = isGradient
             ? _editingGradientStart ? "Начальный цвет" : "Конечный цвет"
             : "Цвет заливки";
@@ -187,8 +196,8 @@ public partial class MainWindow : Window
 
     private void ApplySolid(bool logEvent)
     {
-        _source = new SolidColorFrameSource(_solidColor);
-        UpdateSourceSummary(_source.DisplayName);
+        SetSource(new SolidColorFrameSource(_solidColor));
+
         if (logEvent)
         {
             AppendLog($"Источник: {_source.DisplayName} ({ToMediaColor(_solidColor)}).");
@@ -208,9 +217,8 @@ public partial class MainWindow : Window
             direction = parsedDirection;
         }
 
-        _source = new LinearGradientFrameSource(_gradientStartColor, _gradientEndColor, direction);
+        SetSource(new LinearGradientFrameSource(_gradientStartColor, _gradientEndColor, direction));
         UpdateGradientSwatches();
-        UpdateSourceSummary(_source.DisplayName);
 
         if (logEvent)
         {
@@ -339,8 +347,7 @@ public partial class MainWindow : Window
             scaleMode = parsedMode;
         }
 
-        _source = new ImageFrameSource(_loadedImage, scaleMode);
-        UpdateSourceSummary(_source.DisplayName);
+        SetSource(new ImageFrameSource(_loadedImage, scaleMode));
         AppendLog($"Источник: {_source.DisplayName}.");
         SetStatus("Источник изображения применён.");
     }
@@ -387,20 +394,13 @@ public partial class MainWindow : Window
 
     private void PreviewToggle_Click(object sender, RoutedEventArgs e)
     {
-        _previewRunning = !_previewRunning;
+        if (!_source.RequiresContinuousRendering)
+            return;
 
-        if (_previewRunning)
-        {
-            _renderTimer.Start();
-            PreviewToggleButton.Content = "Пауза";
-            SetStatus("Предпросмотр запущен.");
-        }
-        else
-        {
-            _renderTimer.Stop();
-            PreviewToggleButton.Content = "Продолжить";
-            SetStatus("Предпросмотр приостановлен.");
-        }
+        _previewRunning = !_previewRunning;
+        UpdateRenderTimerState();
+
+        SetStatus(_previewRunning ? "Предпросмотр запущен." : "Предпросмотр приостановлен.");
     }
 
     private void SaveFrame_Click(object sender, RoutedEventArgs e)
@@ -459,8 +459,12 @@ public partial class MainWindow : Window
 
             if (_fpsWindow.Elapsed >= TimeSpan.FromSeconds(1))
             {
-                double actualFps = _framesInWindow / _fpsWindow.Elapsed.TotalSeconds;
-                DiagnosticActualFpsText.Text = $"{actualFps:0.0} кадров/с";
+                if (_fullMode)
+                {
+                    double actualFps = _framesInWindow / _fpsWindow.Elapsed.TotalSeconds;
+                    DiagnosticActualFpsText.Text = $"{actualFps:0.0} кадров/с";
+                }
+
                 _framesInWindow = 0;
                 _fpsWindow.Restart();
             }
@@ -475,21 +479,81 @@ public partial class MainWindow : Window
         }
     }
 
-    private void RenderFrame()
+    private void SetSource(IFrameSource source)
     {
-        var stopwatch = Stopwatch.StartNew();
+        _source = source;
+        RenderFrame(forceDiagnostics: true);
+        UpdateSourceSummary(_source.DisplayName);
+        UpdateRenderTimerState();
+    }
+
+    private void UpdateRenderTimerState()
+    {
+        bool requiresContinuousRendering = _source.RequiresContinuousRendering;
+        bool shouldRun = requiresContinuousRendering && _previewRunning;
+
+        PreviewToggleButton.IsEnabled = requiresContinuousRendering;
+        TargetFpsSelector.IsEnabled = requiresContinuousRendering;
+        PreviewToggleButton.Content = _previewRunning ? "Пауза" : "Продолжить";
+
+        if (shouldRun)
+        {
+            if (!_renderTimer.IsEnabled)
+            {
+                _framesInWindow = 0;
+                _fpsWindow.Restart();
+                _lastDiagnosticsUpdateTimestamp = 0;
+            }
+
+            _renderTimer.Start();
+            DiagnosticActualFpsText.Text = "Измеряется…";
+        }
+        else
+        {
+            _renderTimer.Stop();
+            DiagnosticActualFpsText.Text = requiresContinuousRendering ? "Пауза" : "Статичный кадр";
+        }
+    }
+
+    private void RenderFrame(bool forceDiagnostics = false)
+    {
+        var sourceStopwatch = Stopwatch.StartNew();
         _source.Render(_frame, _elapsed.Elapsed);
+        sourceStopwatch.Stop();
+
+        var uploadStopwatch = Stopwatch.StartNew();
         _previewBitmap.WritePixels(
             new Int32Rect(0, 0, PreviewWidth, PreviewHeight),
             _frame.Buffer,
             _frame.Stride,
             0);
-        stopwatch.Stop();
+        uploadStopwatch.Stop();
 
-        OriginalPreviewImage.Source = _previewBitmap;
-        DiagnosticRenderTimeText.Text = $"{stopwatch.Elapsed.TotalMilliseconds:0.00} мс";
-        DiagnosticMemoryText.Text = $"{_frame.Buffer.Length / 1024d / 1024d:0.00} МиБ";
-        UpdateSourceSummary(_source.DisplayName);
+        _lastSourceRenderMilliseconds = sourceStopwatch.Elapsed.TotalMilliseconds;
+        _lastBitmapUploadMilliseconds = uploadStopwatch.Elapsed.TotalMilliseconds;
+        _lastTotalRenderMilliseconds = _lastSourceRenderMilliseconds + _lastBitmapUploadMilliseconds;
+
+        bool updateDiagnostics = forceDiagnostics;
+        if (_fullMode && !updateDiagnostics)
+        {
+            long now = Stopwatch.GetTimestamp();
+            long throttleTicks = Stopwatch.Frequency / 4;
+
+            if (_lastDiagnosticsUpdateTimestamp == 0 ||
+                now - _lastDiagnosticsUpdateTimestamp >= throttleTicks)
+            {
+                updateDiagnostics = true;
+                _lastDiagnosticsUpdateTimestamp = now;
+            }
+        }
+
+        if (updateDiagnostics)
+        {
+            DiagnosticSourceRenderTimeText.Text = $"{_lastSourceRenderMilliseconds:0.00} мс";
+            DiagnosticBitmapUploadTimeText.Text = $"{_lastBitmapUploadMilliseconds:0.00} мс";
+            DiagnosticRenderTimeText.Text = $"{_lastTotalRenderMilliseconds:0.00} мс";
+            DiagnosticMemoryText.Text = $"{_frame.Buffer.Length / 1024d / 1024d:0.00} МиБ";
+        }
     }
 
     private void UpdateSourceSummary(string sourceName)
@@ -497,7 +561,6 @@ public partial class MainWindow : Window
         DiagnosticSourceText.Text = sourceName;
         PreviewTitleText.Text = sourceName;
         PreviewSourceBadge.Text = sourceName.ToUpperInvariant();
-
     }
 
     private void SetFullMode(bool fullMode, bool resizeWindow = true)
@@ -521,6 +584,9 @@ public partial class MainWindow : Window
         }
 
         WorkspaceGrid.UpdateLayout();
+
+        if (fullMode)
+            RenderFrame(forceDiagnostics: true);
     }
 
     private void ModeToggle_Click(object sender, RoutedEventArgs e) => SetFullMode(!_fullMode);

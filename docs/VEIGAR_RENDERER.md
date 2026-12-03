@@ -21,8 +21,17 @@ Implemented:
 - Image scaling modes: contain, cover, and stretch.
 - Fit, fill and original-size preview modes.
 - PNG export of the current rendered frame.
-- Selectable preview update rate and rendering diagnostics in full mode.
+- Selectable preview update rate for future animated sources.
+- Separate generation and WPF bitmap-upload timings in full-mode diagnostics.
 - BGRA32 frame buffer shared by the Core and Workbench projects.
+
+## Rendering behavior
+
+The current solid-color, gradient and static-image sources are time-independent. They render once when their settings change; the application does not continuously regenerate or upload an unchanged frame.
+
+The Core interface exposes `RequiresContinuousRendering`. Future animated sources can opt into the frame loop, while static sources keep the UI thread idle. Static image scaling caches the completed target frame. Gradient sources precompute a color lookup table and coordinate maps rather than interpolating every pixel through floating-point operations on each frame.
+
+## Run locally
 
 Run on Windows with .NET 10 SDK:
 
