@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - feature/veigar-renderer
   pull_request:
     branches:
       - main
@@ -34,6 +35,12 @@ jobs:
 
       - name: Build main shell
         run: dotnet build src/VeigarK643.Shell/VeigarK643.Shell.csproj --configuration Release --no-restore
+
+      - name: Restore Veigar Renderer with NuGet security audit
+        run: dotnet restore src/Veigar.Renderer.Workbench/Veigar.Renderer.Workbench.csproj --verbosity minimal -p:NuGetAudit=true -p:NuGetAuditMode=all
+
+      - name: Build Veigar Renderer Workbench
+        run: dotnet build src/Veigar.Renderer.Workbench/Veigar.Renderer.Workbench.csproj --configuration Release --no-restore
 
       - name: Publish layout editor (portable x64)
         run: dotnet publish tools/VeigarK643.LayoutEditor/VeigarK643.LayoutEditor.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output publish/layout-editor

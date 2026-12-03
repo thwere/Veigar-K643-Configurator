@@ -1,22 +1,30 @@
 # Veigar Renderer
 
-Veigar Renderer is an optional developer-oriented workbench and rendering foundation for Veigar K643 Configurator. It is developed in isolation on the `feature/veigar-renderer` branch.
+Veigar Renderer is an optional developer-oriented rendering workbench for Veigar K643 Configurator. It is developed in isolation on the `feature/veigar-renderer` branch and is not required for normal configurator use.
 
-The workbench is intentionally more technical than the configurator's regular interface. It is meant to expose source selection, rendering parameters, preview controls, diagnostics, and eventually frame-processing and keyboard-output controls.
+## Interface modes
+
+- **Compact mode** is the default startup mode. It is intended to remain open beside the main configurator for previewing and making small changes.
+- **Full mode** exposes the diagnostics panel, event log, menu and extended workspace controls.
+- The window can optionally stay above other windows.
 
 ## Current prototype
 
-The first prototype is a standalone WPF application and does not connect to the keyboard.
+The standalone WPF workbench does not connect to the keyboard.
 
 Implemented:
-- Solid-color frame source.
+- Solid-color source.
 - Horizontal, vertical, and diagonal linear gradients.
+- HSV color palette with saturation control, matching the color selection approach used in the configurator.
+- Quick color swatches.
 - Static image loading (PNG, JPEG, BMP, TIFF).
-- Image scaling modes: stretch, contain, and cover.
+- Image scaling modes: contain, cover, and stretch.
+- Fit, fill and original-size preview modes.
+- PNG export of the current rendered frame.
+- Selectable preview update rate and rendering diagnostics in full mode.
 - BGRA32 frame buffer shared by the Core and Workbench projects.
-- Live preview with selectable target update rate and basic timing diagnostics.
 
-Run it on Windows with .NET 10:
+Run on Windows with .NET 10 SDK:
 
 ```powershell
 dotnet run --project src/Veigar.Renderer.Workbench/Veigar.Renderer.Workbench.csproj
@@ -42,12 +50,12 @@ Frame source
     -> output sink (preview or K643 HID)
 ```
 
-The current prototype implements only the frame-source and preview portions. Keyboard layout sampling and HID output are intentionally absent. This prevents rendering experiments from changing the physical keyboard while the image pipeline is still being developed.
+The current prototype implements frame sources and screen preview only. Keyboard layout sampling and HID output are intentionally absent. This prevents rendering experiments from changing the physical keyboard while the image pipeline is still being developed.
 
 ## Architecture constraints
 
 - Keep `Veigar.Renderer.Core` independent from WPF and HID.
 - Keep image/video/screen decoding in source adapters, not in the rendering core.
-- Treat the frame format and dimensions as explicit pipeline metadata.
+- Treat frame format and dimensions as explicit pipeline metadata.
 - Add processing stages independently and test them with deterministic input frames.
 - Keep the renderer optional; the main configurator must not depend on it until the standalone pipeline is stable.
