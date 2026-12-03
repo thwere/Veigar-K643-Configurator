@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -195,11 +195,25 @@ public partial class MainWindow : Window
             return false;
         }
 
-        StringBuilder path = new((int)length + 1);
-        uint capacity = (uint)path.Capacity;
-        result = GetRawInputDeviceInfo(deviceHandle, RidiDeviceName, path, ref capacity);
-        bool matches = result != uint.MaxValue &&
-            path.ToString().Contains(VeigarVendorProduct, StringComparison.OrdinalIgnoreCase);
+        string path;
+        IntPtr pathBuffer = Marshal.AllocHGlobal(checked((int)length * sizeof(char)));
+        try
+        {
+            uint capacity = length;
+            result = GetRawInputDeviceInfo(deviceHandle, RidiDeviceName, pathBuffer, ref capacity);
+            if (result == uint.MaxValue)
+            {
+                _physicalInputDeviceMatchCache[deviceHandle] = false;
+                return false;
+            }
+            path = Marshal.PtrToStringUni(pathBuffer) ?? string.Empty;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(pathBuffer);
+        }
+
+        bool matches = path.Contains(VeigarVendorProduct, StringComparison.OrdinalIgnoreCase);
         _physicalInputDeviceMatchCache[deviceHandle] = matches;
         return matches;
     }
@@ -360,9 +374,9 @@ public partial class MainWindow : Window
     private static extern uint GetRawInputData(
         IntPtr rawInput, uint command, IntPtr data, ref uint size, uint headerSize);
 
-    [DllImport("user32.dll", EntryPoint = "GetRawInputDeviceInfoW", CharSet = CharSet.Unicode, SetLastError = true)]
+    [DllImport("user32.dll", EntryPoint = "GetRawInputDeviceInfoW", SetLastError = true)]
     private static extern uint GetRawInputDeviceInfo(
-        IntPtr deviceHandle, uint command, StringBuilder? data, ref uint size);
+        IntPtr deviceHandle, uint command, IntPtr data, ref uint size);
 
     [DllImport("user32.dll", EntryPoint = "DefWindowProcW", SetLastError = false)]
     private static extern IntPtr DefWindowProc(
