@@ -564,7 +564,8 @@ public partial class MainWindow : Window
         catch (Exception ex)
         {
             Debug.WriteLine("Veigar K643 HID: " + ex.Message);
-            ToolStatusText.Text = "Не удалось применить подсветку: " + ex.Message;
+            if (!_continueReconnectAttempts)
+                ToolStatusText.Text = "Не удалось применить подсветку: " + ex.Message;
             return false;
         }
     }

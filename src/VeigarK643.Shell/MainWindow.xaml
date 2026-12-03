@@ -44,8 +44,9 @@
                     <Setter Property="SnapsToDevicePixels" Value="True" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Status">
-                    <Setter Property="FontFamily" Value="True Lies" />
+                    <Setter Property="FontFamily" Value="Segoe UI" />
                     <Setter Property="FontSize" Value="10" />
+                    <Setter Property="FontWeight" Value="Normal" />
                 </DataTrigger>
                 <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource Self}}" Value="Title">
                     <Setter Property="FontFamily" Value="Dungeon" />
@@ -175,7 +176,7 @@
                 <Grid>
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
                     <TextBlock x:Name="ToolStatusText" Tag="Status" Text="Готово" Foreground="#FF9DA4B2" FontSize="10" VerticalAlignment="Center" />
-                    <TextBlock x:Name="ShortcutHintsText" Tag="Status" Grid.Column="1" Text="B  Кисть    G  Заливка    V  Выделение    E  Ластик    Ctrl+Z  Отменить    Ctrl+Y  Повторить    Esc  Снять выделение" Foreground="#FF747C8B" FontSize="9" VerticalAlignment="Center" HorizontalAlignment="Right" />
+                    <TextBlock x:Name="ShortcutHintsText" Tag="Status" Grid.Column="1" Text="B  Кисть    G  Заливка    V  Выделение    E  Ластик    Ctrl+Z  Отменить    Ctrl+Y  Повторить    Esc  Снять выделение" Foreground="#FF747C8B" FontFamily="Segoe UI" FontSize="9" FontWeight="Normal" VerticalAlignment="Center" HorizontalAlignment="Right" />
                 </Grid>
             </Border>
             <Grid x:Name="ModalOverlay" Grid.RowSpan="3" Panel.ZIndex="100" Background="#B8000000" Visibility="Collapsed" />

@@ -56,6 +56,7 @@ public partial class MainWindow : Window
     private IntPtr _deviceNotification = IntPtr.Zero;
     private int _reconnectAttempts;
     private bool _continueReconnectAttempts;
+    private bool _reconnectBurstAnySendSucceeded;
     private bool _forceHardwareFrameOnNextTick;
     private string? _lastHardwareFrameSignature;
     private EditorTool _activeTool = EditorTool.Brush;
@@ -87,7 +88,8 @@ public partial class MainWindow : Window
     private double _selectedHue;
     private double _selectedValue = 1;
     private readonly DispatcherTimer _profileSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
-    private readonly DispatcherTimer _reconnectTimer = new() { Interval = TimeSpan.FromMilliseconds(900) };
+    private const int ReconnectBurstAttempts = 8;
+    private readonly DispatcherTimer _reconnectTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly DispatcherTimer _hardwareUpdateTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
 
     static MainWindow()
@@ -134,15 +136,42 @@ public partial class MainWindow : Window
         {
             _reconnectTimer.Stop();
             bool sent = await SendHardwareFrameAsync(force: true);
+
+            if (_continueReconnectAttempts)
+            {
+                // A fresh USB enumeration can precede the keyboard's RGB engine being ready.
+                // Keep replaying the complete frame for a short stabilization window even
+                // after HidD_SetFeature starts returning success.
+                _reconnectBurstAnySendSucceeded |= sent;
+                _reconnectAttempts++;
+                if (_reconnectAttempts < ReconnectBurstAttempts)
+                {
+                    _reconnectTimer.Start();
+                    return;
+                }
+
+                _reconnectAttempts = 0;
+                _continueReconnectAttempts = false;
+                bool restored = _reconnectBurstAnySendSucceeded;
+                _reconnectBurstAnySendSucceeded = false;
+
+                if (_activeTool == EditorTool.ExperimentalInput)
+                {
+                    ToolStatusText.Text = restored
+                        ? "Подсветка восстановлена."
+                        : "Не удалось восстановить подсветку автоматически. Проверьте USB-подключение.";
+                }
+                return;
+            }
+
             if (sent)
             {
                 _reconnectAttempts = 0;
-                _continueReconnectAttempts = false;
             }
             else
             {
                 _reconnectAttempts++;
-                if (_continueReconnectAttempts || _reconnectAttempts < 10)
+                if (_reconnectAttempts < 10)
                     _reconnectTimer.Start();
             }
         };
@@ -174,11 +203,12 @@ public partial class MainWindow : Window
         string family = role switch
         {
             "Title" => "Dungeon",
-            "Status" => "True Lies",
+            "Status" => "Segoe UI",
             _ => "Colville"
         };
         text.FontFamily = new FontFamily(family);
         text.FontSize = role switch { "Title" => 15, "Button" => 11, _ => 10 };
+        if (role == "Status") text.FontWeight = FontWeights.Normal;
     }
 
     private static TextBlock CreateHeadingText(string value, bool primary = false)

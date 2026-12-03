@@ -338,6 +338,7 @@ public partial class MainWindow : Window
     {
         _reconnectAttempts = 0;
         _continueReconnectAttempts = true;
+        _reconnectBurstAnySendSucceeded = false;
         _reconnectTimer.Stop();
         _reconnectTimer.Start();
     }
