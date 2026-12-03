@@ -55,6 +55,8 @@ public partial class MainWindow : Window
     private string _dialogColor = "#FF6D8CFF";
     private IntPtr _deviceNotification = IntPtr.Zero;
     private int _reconnectAttempts;
+    private bool _continueReconnectAttempts;
+    private bool _forceHardwareFrameOnNextTick;
     private string? _lastHardwareFrameSignature;
     private EditorTool _activeTool = EditorTool.Brush;
     private Color _currentColor = Colors.Red;
@@ -109,6 +111,7 @@ public partial class MainWindow : Window
         Closed += (_, _) =>
         {
             StopPhysicalKeyboardCapture();
+            StopPhysicalInputMonitoring();
             _profileSaveTimer.Stop();
             _hardwareUpdateTimer.Stop();
             _reconnectTimer.Stop();
@@ -122,14 +125,26 @@ public partial class MainWindow : Window
         _hardwareUpdateTimer.Tick += async (_, _) =>
         {
             _hardwareUpdateTimer.Stop();
-            await SendHardwareFrameAsync();
+            bool force = _forceHardwareFrameOnNextTick;
+            _forceHardwareFrameOnNextTick = false;
+            await SendHardwareFrameAsync(force: force);
         };
         _profileSaveTimer.Tick += (_, _) => { _profileSaveTimer.Stop(); SaveCurrentProfile(); };
         _reconnectTimer.Tick += async (_, _) =>
         {
             _reconnectTimer.Stop();
             bool sent = await SendHardwareFrameAsync(force: true);
-            if (!sent && ++_reconnectAttempts < 10) _reconnectTimer.Start();
+            if (sent)
+            {
+                _reconnectAttempts = 0;
+                _continueReconnectAttempts = false;
+            }
+            else
+            {
+                _reconnectAttempts++;
+                if (_continueReconnectAttempts || _reconnectAttempts < 10)
+                    _reconnectTimer.Start();
+            }
         };
     }
 

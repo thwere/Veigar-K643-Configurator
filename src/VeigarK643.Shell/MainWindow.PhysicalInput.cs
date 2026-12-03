@@ -23,12 +23,14 @@ public partial class MainWindow : Window
     private const ushort RiKeyE1 = 0x0004;
     private const uint RidevRemove = 0x00000001;
     private const uint RidevNoLegacy = 0x00000030;
+    private const uint GidcArrival = 1;
     private const uint RidevInputSink = 0x00000100;
     private const uint RidevDevNotify = 0x00002000;
     private const uint GidcRemoval = 2;
     private const string VeigarVendorProduct = "VID_258A&PID_0049";
 
-    private bool _physicalInputRegistered;
+    private bool _rawInputRegistered;
+    private bool _physicalInputCaptureActive;
     private readonly Dictionary<IntPtr, bool> _physicalInputDeviceMatchCache = new();
     private readonly Dictionary<string, HashSet<IntPtr>> _physicalInputSourcesByKey = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<Border>> _physicalInputOverlays = new(StringComparer.Ordinal);
@@ -64,6 +66,7 @@ public partial class MainWindow : Window
         [(0x47, false)] = "NumPad7", [(0x48, false)] = "NumPad8", [(0x49, false)] = "NumPad9",
         [(0x4A, false)] = "Subtract", [(0x4B, false)] = "NumPad4",
         [(0x4C, false)] = "NumPad5", [(0x4D, false)] = "NumPad6",
+        [(0x37, false)] = "Multiply",
         [(0x4E, false)] = "Add", [(0x4F, false)] = "NumPad1",
         [(0x50, false)] = "NumPad2", [(0x51, false)] = "NumPad3",
         [(0x52, false)] = "NumPad0", [(0x53, false)] = "Decimal",
@@ -76,14 +79,32 @@ public partial class MainWindow : Window
         [(0x50, true)] = "Down", [(0x5B, true)] = "LWin"
     };
 
+    private void InitializePhysicalInputMonitoring()
+    {
+        if (!SetRawInputMode(suppressLegacyMessages: false))
+            Debug.WriteLine("Veigar K643 Raw Input monitor registration failed.");
+    }
+
     private bool StartPhysicalKeyboardCapture()
     {
-        if (_physicalInputRegistered) return true;
+        if (_physicalInputCaptureActive) return true;
 
+        if (!SetRawInputMode(suppressLegacyMessages: true))
+            return false;
+
+        _physicalInputDeviceMatchCache.Clear();
+        _physicalInputSourcesByKey.Clear();
+        ToolStatusText.Text = "Ожидание физического ввода от Veigar K643 (USB VID_258A / PID_0049)…";
+        return true;
+    }
+
+    private bool SetRawInputMode(bool suppressLegacyMessages)
+    {
         IntPtr hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero)
         {
-            ToolStatusText.Text = "Не удалось запустить физический ввод: окно ещё не создано.";
+            if (suppressLegacyMessages)
+                ToolStatusText.Text = "Не удалось запустить физический ввод: окно ещё не создано.";
             return false;
         }
 
@@ -93,9 +114,9 @@ public partial class MainWindow : Window
             {
                 UsagePage = 0x01,
                 Usage = 0x06,
-                // Raw Input is used instead of WPF key events. NOLEGACY prevents duplicate
-                // legacy keyboard messages from reaching this app while this tool is active.
-                Flags = RidevNoLegacy | RidevInputSink | RidevDevNotify,
+                // Passive monitoring refreshes NumLock's firmware indicator.
+                // Capture mode also suppresses legacy keyboard messages to this application.
+                Flags = RidevInputSink | RidevDevNotify | (suppressLegacyMessages ? RidevNoLegacy : 0),
                 Target = hwnd
             }
         };
@@ -103,21 +124,28 @@ public partial class MainWindow : Window
         if (!RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RawInputDevice>()))
         {
             int error = Marshal.GetLastWin32Error();
-            ToolStatusText.Text = $"Не удалось включить Raw Input (ошибка Windows {error}).";
+            if (suppressLegacyMessages)
+                ToolStatusText.Text = $"Не удалось включить Raw Input (ошибка Windows {error}).";
             Debug.WriteLine($"Veigar K643 Raw Input registration failed: {error}");
             return false;
         }
 
-        _physicalInputRegistered = true;
-        _physicalInputDeviceMatchCache.Clear();
-        _physicalInputSourcesByKey.Clear();
-        ToolStatusText.Text = "Ожидание физического ввода от Veigar K643 (USB VID_258A / PID_0049)…";
+        _rawInputRegistered = true;
+        _physicalInputCaptureActive = suppressLegacyMessages;
         return true;
     }
 
     private void StopPhysicalKeyboardCapture()
     {
-        if (_physicalInputRegistered)
+        if (_physicalInputCaptureActive && !SetRawInputMode(suppressLegacyMessages: false))
+            StopPhysicalInputMonitoring();
+
+        ClearPhysicalInputState();
+    }
+
+    private void StopPhysicalInputMonitoring()
+    {
+        if (_rawInputRegistered)
         {
             RawInputDevice[] devices =
             {
@@ -131,9 +159,15 @@ public partial class MainWindow : Window
             };
             if (!RegisterRawInputDevices(devices, (uint)devices.Length, (uint)Marshal.SizeOf<RawInputDevice>()))
                 Debug.WriteLine($"Veigar K643 Raw Input removal failed: {Marshal.GetLastWin32Error()}");
-            _physicalInputRegistered = false;
+            _rawInputRegistered = false;
         }
 
+        _physicalInputCaptureActive = false;
+        ClearPhysicalInputState();
+    }
+
+    private void ClearPhysicalInputState()
+    {
         foreach (string key in _physicalInputOverlays.Keys)
             SetPhysicalInputKeyVisual(key, false);
         _physicalInputSourcesByKey.Clear();
@@ -225,17 +259,27 @@ public partial class MainWindow : Window
         bool isKeyUp = (keyboard.Flags & RiKeyBreak) != 0;
         if (keyboard.MakeCode == 0x00 || keyboard.MakeCode == 0xFF || isE1)
         {
-            ToolStatusText.Text = $"K643: необработанный scan code {keyboard.MakeCode:X2} (E0={isExtended}, E1={isE1}).";
+            if (_physicalInputCaptureActive)
+                ToolStatusText.Text = $"K643: необработанный scan code {keyboard.MakeCode:X2} (E0={isExtended}, E1={isE1}).";
             return;
         }
 
         if (!PhysicalScanCodeMap.TryGetValue((keyboard.MakeCode, isExtended), out string? keyName) ||
             !_keyGlows.ContainsKey(keyName))
         {
-            ToolStatusText.Text = $"K643: неизвестный scan code {keyboard.MakeCode:X2} (E0={isExtended}).";
-            Debug.WriteLine($"Veigar K643 unmapped scan code: MakeCode=0x{keyboard.MakeCode:X2}, Flags=0x{keyboard.Flags:X4}, VKey=0x{keyboard.VirtualKey:X4}");
+            if (_physicalInputCaptureActive)
+            {
+                ToolStatusText.Text = $"K643: неизвестный scan code {keyboard.MakeCode:X2} (E0={isExtended}).";
+                Debug.WriteLine($"Veigar K643 unmapped scan code: MakeCode=0x{keyboard.MakeCode:X2}, Flags=0x{keyboard.Flags:X4}, VKey=0x{keyboard.VirtualKey:X4}");
+            }
             return;
         }
+
+        // Re-apply the saved frame after the keyboard firmware changes its NumLock indicator.
+        if (string.Equals(keyName, "NumLock", StringComparison.Ordinal))
+            ScheduleHardwareFrame(force: true);
+
+        if (!_physicalInputCaptureActive) return;
 
         if (!_physicalInputSourcesByKey.TryGetValue(keyName, out HashSet<IntPtr>? sources))
         {
@@ -253,23 +297,32 @@ public partial class MainWindow : Window
 
         ToolStatusText.Text = $"K643: {keyName} {(isKeyUp ? "отпущена" : "нажата")} · scan {keyboard.MakeCode:X2}{(isExtended ? " E0" : "")}";
         Debug.WriteLine($"Veigar K643 key {(isKeyUp ? "up" : "down")}: {keyName}; MakeCode=0x{keyboard.MakeCode:X2}; Flags=0x{keyboard.Flags:X4}; VKey=0x{keyboard.VirtualKey:X4}");
-
-        // RIDEV_NOLEGACY suppresses Escape's normal WPF key message while this mode is active.
-        if (!isKeyUp && string.Equals(keyName, "Escape", StringComparison.Ordinal))
-            SetActiveTool(EditorTool.Brush);
     }
 
     private void HandlePhysicalInputDeviceChange(IntPtr wParam, IntPtr lParam)
     {
         uint change = unchecked((uint)wParam.ToInt64());
+        IntPtr device = lParam;
+
+        if (change == GidcArrival)
+        {
+            _physicalInputDeviceMatchCache.Remove(device);
+            if (IsVeigarKeyboard(device))
+            {
+                BeginHardwareReconnect();
+                if (_physicalInputCaptureActive)
+                    ToolStatusText.Text = "Veigar K643 подключена. Восстанавливаем подсветку…";
+            }
+            return;
+        }
+
         if (change != GidcRemoval) return;
 
-        IntPtr removedDevice = lParam;
-        bool wasVeigarDevice = _physicalInputDeviceMatchCache.TryGetValue(removedDevice, out bool matched) && matched;
-        _physicalInputDeviceMatchCache.Remove(removedDevice);
+        bool wasVeigarDevice = _physicalInputDeviceMatchCache.TryGetValue(device, out bool matched) && matched;
+        _physicalInputDeviceMatchCache.Remove(device);
         foreach (KeyValuePair<string, HashSet<IntPtr>> entry in _physicalInputSourcesByKey.ToArray())
         {
-            if (!entry.Value.Remove(removedDevice)) continue;
+            if (!entry.Value.Remove(device)) continue;
             if (entry.Value.Count == 0)
             {
                 _physicalInputSourcesByKey.Remove(entry.Key);
@@ -277,8 +330,16 @@ public partial class MainWindow : Window
             }
         }
 
-        if (wasVeigarDevice)
+        if (wasVeigarDevice && _physicalInputCaptureActive)
             ToolStatusText.Text = "Veigar K643 отключена. Ожидание повторного подключения…";
+    }
+
+    private void BeginHardwareReconnect()
+    {
+        _reconnectAttempts = 0;
+        _continueReconnectAttempts = true;
+        _reconnectTimer.Stop();
+        _reconnectTimer.Start();
     }
 
     private void AddPhysicalInputKeyOverlay(string keyName, double left, double top, double width, double height)

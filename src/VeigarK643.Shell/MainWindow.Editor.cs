@@ -658,13 +658,25 @@ public partial class MainWindow : Window
             handled = true;
             return IntPtr.Zero;
         }
-        if (message == 0x0219 && unchecked((int)wParam.ToInt64()) == 0x8000)
+        if (message == 0x0219)
         {
-            _reconnectAttempts = 0;
-            _reconnectTimer.Stop();
-            _reconnectTimer.Start();
+            uint deviceChange = unchecked((uint)wParam.ToInt64());
+            if (deviceChange == 0x8000 && IsVeigarDeviceBroadcast(lParam))
+                BeginHardwareReconnect();
         }
         return IntPtr.Zero;
+    }
+
+    private static bool IsVeigarDeviceBroadcast(IntPtr notification)
+    {
+        if (notification == IntPtr.Zero) return false;
+        // DEV_BROADCAST_DEVICEINTERFACE: dbch_devicetype is at offset 4;
+        // the Unicode device path starts immediately after the fixed header.
+        if (Marshal.ReadInt32(notification, sizeof(int)) != 5) return false;
+        int nameOffset = Marshal.OffsetOf<DeviceBroadcastInterface>(nameof(DeviceBroadcastInterface.Name)).ToInt32();
+        string devicePath = Marshal.PtrToStringUni(IntPtr.Add(notification, nameOffset)) ?? string.Empty;
+        return devicePath.Contains("VID_258A", StringComparison.OrdinalIgnoreCase) &&
+               devicePath.Contains("PID_0049", StringComparison.OrdinalIgnoreCase);
     }
 
     private void RegisterHidNotifications()
