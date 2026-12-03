@@ -646,6 +646,7 @@ public partial class MainWindow : Window
         HwndSource? source = HwndSource.FromHwnd(new WindowInteropHelper(this).Handle);
         source?.AddHook(WindowMessageHook);
         RegisterHidNotifications();
+        InitializePhysicalInputMonitoring();
     }
 
     private IntPtr WindowMessageHook(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
