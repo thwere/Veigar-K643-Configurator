@@ -25,13 +25,13 @@ Layers are evaluated from the lowest priority to the highest priority.
 | Mode | Missing / transparent sample inside the target mask | Color sample |
 |---|---|---|
 | Replace | Turns the key off; lower layers are hidden | Replaces the accumulated color |
-| Blend | Leaves the accumulated color unchanged | Alpha-composites with the accumulated color, using layer opacity |
+| Blend | Adds no contribution and leaves the accumulated color unchanged | Adds the source RGB contribution to the accumulated RGB channels, using source alpha and layer opacity; channels are clamped at 255 |
 | Priority Overlay | Passes the lower layer through | Replaces the accumulated color without blending |
 
 An explicit Off sample is distinct from Transparent:
 
 - Off forces black in Replace and Priority Overlay.
-- Off blends towards black in Blend mode.
+- Off contributes no light in additive Blend mode, leaving the lower layer unchanged.
 - Transparent is treated as off by Replace, ignored by Blend and passed through by Priority Overlay.
 
 This allows the same target mask to produce the three discussed behaviors. A layer's TargetKeys is its coverage mask; omitted samples inside that mask are interpreted according to the selected blend mode.

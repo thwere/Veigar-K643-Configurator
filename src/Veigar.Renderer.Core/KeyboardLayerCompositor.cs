@@ -73,18 +73,14 @@ public static class KeyboardLayerCompositor
         LayerPixelSample sample,
         double opacity)
     {
-        if (sample.Kind == LayerPixelKind.Transparent || opacity <= 0.0)
+        if (sample.Kind != LayerPixelKind.Color || opacity <= 0.0)
             return current;
 
-        RendererColor source = sample.Kind == LayerPixelKind.Off
-            ? RendererColor.Black
-            : sample.Color;
-
-        double amount = opacity * (source.A / 255.0);
+        double contribution = opacity * (sample.Color.A / 255.0);
         return new RendererColor(
-            Lerp(current.R, source.R, amount),
-            Lerp(current.G, source.G, amount),
-            Lerp(current.B, source.B, amount));
+            Add(current.R, sample.Color.R, contribution),
+            Add(current.G, sample.Color.G, contribution),
+            Add(current.B, sample.Color.B, contribution));
     }
 
     private static RendererColor ApplyPriorityOverlay(
@@ -103,9 +99,9 @@ public static class KeyboardLayerCompositor
     private static RendererColor Opaque(RendererColor color) =>
         new(color.R, color.G, color.B);
 
-    private static byte Lerp(byte from, byte to, double amount)
+    private static byte Add(byte current, byte contribution, double amount)
     {
-        double value = from + ((to - from) * Math.Clamp(amount, 0.0, 1.0));
+        double value = current + (contribution * Math.Clamp(amount, 0.0, 1.0));
         return (byte)Math.Clamp((int)Math.Round(value), byte.MinValue, byte.MaxValue);
     }
 }

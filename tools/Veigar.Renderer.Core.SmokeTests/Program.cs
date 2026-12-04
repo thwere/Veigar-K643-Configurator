@@ -31,6 +31,7 @@ string[] allKeys =
 
 HashSet<string> numpad = new(allKeys, StringComparer.Ordinal);
 RendererColor white = new(255, 255, 255);
+RendererColor dimWhite = new(128, 128, 128);
 RendererColor red = new(255, 0, 0);
 Dictionary<string, LayerPixelSample> whiteSamples = allKeys.ToDictionary(
     key => key,
@@ -57,12 +58,16 @@ IReadOnlyDictionary<string, RendererColor> replaceResult = KeyboardLayerComposit
 AssertColor("Replace", "NumPad5", replaceResult["NumPad5"], red);
 AssertColor("Replace", "NumPad8", replaceResult["NumPad8"], RendererColor.Black);
 
-// Scenario 2: Blend combines the top color with the background using alpha/opacity.
+// Scenario 2: Blend adds color contribution to the lower layer and clamps RGB channels.
+Dictionary<string, LayerPixelSample> dimWhiteSamples = allKeys.ToDictionary(
+    key => key,
+    _ => LayerPixelSample.FromColor(dimWhite),
+    StringComparer.Ordinal);
 IReadOnlyDictionary<string, RendererColor> blendResult = KeyboardLayerCompositor.Compose(
     allKeys,
     new[]
     {
-        Layer("background", 0, LayerBlendMode.Replace, allKeys, whiteSamples),
+        Layer("background", 0, LayerBlendMode.Replace, allKeys, dimWhiteSamples),
         Layer(
             "numpad",
             10,
@@ -70,12 +75,34 @@ IReadOnlyDictionary<string, RendererColor> blendResult = KeyboardLayerCompositor
             numpad,
             new Dictionary<string, LayerPixelSample>
             {
-                ["NumPad5"] = LayerPixelSample.FromColor(new RendererColor(255, 0, 0, 128))
+                ["NumPad5"] = LayerPixelSample.FromColor(red)
             })
     });
 
-AssertColor("Blend", "NumPad5", blendResult["NumPad5"], new RendererColor(255, 127, 127));
-AssertColor("Blend", "NumPad8", blendResult["NumPad8"], white);
+AssertColor("Blend", "NumPad5", blendResult["NumPad5"], new RendererColor(255, 128, 128));
+AssertColor("Blend", "NumPad8", blendResult["NumPad8"], dimWhite);
+
+// As the lower white light fades to black, the additive red contribution remains full.
+Dictionary<string, LayerPixelSample> blackSamples = allKeys.ToDictionary(
+    key => key,
+    _ => LayerPixelSample.FromColor(RendererColor.Black),
+    StringComparer.Ordinal);
+IReadOnlyDictionary<string, RendererColor> fadedBlendResult = KeyboardLayerCompositor.Compose(
+    allKeys,
+    new[]
+    {
+        Layer("background", 0, LayerBlendMode.Replace, allKeys, blackSamples),
+        Layer(
+            "numpad",
+            10,
+            LayerBlendMode.Blend,
+            numpad,
+            new Dictionary<string, LayerPixelSample>
+            {
+                ["NumPad5"] = LayerPixelSample.FromColor(red)
+            })
+    });
+AssertColor("Blend after background fades", "NumPad5", fadedBlendResult["NumPad5"], red);
 
 // Scenario 3: Priority Overlay replaces colored samples and lets transparent samples through.
 IReadOnlyDictionary<string, RendererColor> overlayResult = KeyboardLayerCompositor.Compose(
@@ -116,4 +143,4 @@ IReadOnlyDictionary<string, RendererColor> offResult = KeyboardLayerCompositor.C
 
 AssertColor("Priority Overlay Off", "NumPad8", offResult["NumPad8"], RendererColor.Black);
 
-Console.WriteLine("Layer compositor smoke tests passed (Replace, Blend, Priority Overlay, explicit Off).");
+Console.WriteLine("Layer compositor smoke tests passed (Replace, additive Blend, Priority Overlay, explicit Off).");

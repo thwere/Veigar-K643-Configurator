@@ -91,13 +91,13 @@ dotnet run --project tools/Veigar.Renderer.Core.SmokeTests/Veigar.Renderer.Core.
 Ожидаемый результат:
 
 ```text
-Layer compositor smoke tests passed (Replace, Blend, Priority Overlay, explicit Off).
+Layer compositor smoke tests passed (Replace, additive Blend, Priority Overlay, explicit Off).
 ```
 
 Проверяются следующие сценарии:
 
 1. Replace: красный NumPad 5 остаётся красным, остальные клавиши области выключаются.
-2. Blend: полупрозрачный красный объединяется с белым фоном.
+2. Blend: красный цвет добавляется к тускло-белому фону (получается #FF8080), а при угасании фона до чёрного остаётся полноценный красный.
 3. Priority Overlay: красный NumPad 5 перекрывает фон, прозрачные позиции показывают нижний слой.
 4. Явный Off в Priority Overlay перекрывает нижний слой чёрным.
 
