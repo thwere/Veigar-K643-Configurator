@@ -13,8 +13,9 @@ public enum LayerBlendMode
     Replace,
 
     /// <summary>
-    /// The layer is alpha-composited with the result beneath it. Transparent
-    /// samples do not contribute; explicit Off samples blend towards black.
+    /// Adds the source RGB contribution to the accumulated RGB channels.
+    /// Source alpha and layer opacity scale the contribution; channels clamp at 255.
+    /// Transparent and Off samples contribute no light.
     /// </summary>
     Blend,
 
@@ -106,5 +107,9 @@ public sealed class KeyboardLayerFrame
 
     public IReadOnlyDictionary<string, LayerPixelSample> Samples { get; }
 
+    /// <summary>
+    /// Scales the color contribution in Blend mode. Replace and Priority Overlay
+    /// retain their non-blending ownership/override semantics.
+    /// </summary>
     public double Opacity { get; }
 }
