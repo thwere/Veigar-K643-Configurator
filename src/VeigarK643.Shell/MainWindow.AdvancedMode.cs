@@ -75,46 +75,7 @@ public partial class MainWindow
 
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
-        StackPanel body = new() { Margin = new Thickness(8, 4, 8, 4) };
-        TextBlock intro = new()
-        {
-            Text = "Настройки интерфейса и поведения Veigar Configurator.",
-            Foreground = BrushFrom("#FFB8BEC9"),
-            FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 11,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 0, 0, 14)
-        };
-        body.Children.Add(intro);
-
-        TextBlock modeTitle = CreateHeadingText("РЕЖИМ РАБОТЫ");
-        modeTitle.Foreground = BrushFrom("#FFE5E8EF");
-        body.Children.Add(modeTitle);
-
-        TextBlock modeDescription = new()
-        {
-            Text = _isAdvancedMode
-                ? "Сейчас открыт продвинутый режим. Вернитесь к простому режиму, чтобы снова использовать компактный интерфейс."
-                : "Продвинутый режим открывает рабочую область для создания композиций, настройки слоёв и анимаций.",
-            Foreground = BrushFrom("#FF929BAA"),
-            FontFamily = new FontFamily("Segoe UI"),
-            FontSize = 10,
-            TextWrapping = TextWrapping.Wrap,
-            Margin = new Thickness(0, 7, 0, 12)
-        };
-        body.Children.Add(modeDescription);
-
-        string actionText = _isAdvancedMode ? "Вернуться в простой режим" : "Открыть продвинутый режим";
-        ShowModal("НАСТРОЙКИ", body,
-            (actionText, () =>
-            {
-                CloseModal();
-                if (_isAdvancedMode)
-                    ExitAdvancedMode();
-                else
-                    RequestAdvancedMode();
-            }),
-            ("Закрыть", CloseModal));
+        ShowSettingsWindow();
     }
 
     private void RequestAdvancedMode()
