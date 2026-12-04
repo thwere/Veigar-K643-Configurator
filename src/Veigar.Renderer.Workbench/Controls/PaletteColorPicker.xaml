@@ -1,0 +1,62 @@
+<UserControl x:Class="Veigar.Renderer.Workbench.Controls.PaletteColorPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="246" Height="174"
+             SnapsToDevicePixels="True">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="150"/>
+            <RowDefinition Height="24"/>
+        </Grid.RowDefinitions>
+        <Grid Grid.Row="0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="28"/>
+            </Grid.ColumnDefinitions>
+
+            <Canvas x:Name="ColorFieldCanvas"
+                    Grid.Column="0"
+                    Width="210" Height="142"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Center"
+                    ClipToBounds="True"
+                    Cursor="Cross"
+                    MouseLeftButtonDown="ColorField_MouseLeftButtonDown"
+                    MouseMove="ColorField_MouseMove"
+                    MouseLeftButtonUp="ColorField_MouseLeftButtonUp">
+                <Rectangle x:Name="HueRectangle" Width="210" Height="142"/>
+                <Rectangle Width="210" Height="142">
+                    <Rectangle.Fill>
+                        <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                            <GradientStop Color="#00FFFFFF" Offset="0"/>
+                            <GradientStop Color="#FF000000" Offset="1"/>
+                        </LinearGradientBrush>
+                    </Rectangle.Fill>
+                </Rectangle>
+                <Ellipse x:Name="ColorThumb" Width="13" Height="13"
+                         Fill="Transparent" Stroke="White" StrokeThickness="2"
+                         IsHitTestVisible="False"/>
+            </Canvas>
+
+            <Slider x:Name="SaturationSlider"
+                    Grid.Column="1"
+                    Minimum="0" Maximum="1" Value="1"
+                    Orientation="Vertical"
+                    Width="20" Height="138"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    IsMoveToPointEnabled="True"
+                    SmallChange="0.01" LargeChange="0.08"
+                    ValueChanged="SaturationSlider_ValueChanged"
+                    ToolTip="Насыщенность"/>
+        </Grid>
+
+        <DockPanel Grid.Row="1" LastChildFill="True" Margin="0,2,0,0">
+            <Border x:Name="SelectedColorPreview" Width="24" Height="20"
+                    BorderBrush="#FF808080" BorderThickness="1"
+                    Background="#FF24364B" DockPanel.Dock="Left"/>
+            <TextBlock Text="Выбранный цвет" Foreground="#FF606060"
+                       VerticalAlignment="Center" Margin="7,0,0,0"/>
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,225 @@
+<Window x:Class="Veigar.Renderer.Workbench.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:Veigar.Renderer.Workbench.Controls"
+        Title="Veigar Renderer"
+        Width="900" Height="650" MinWidth="760" MinHeight="540"
+        WindowStartupLocation="CenterScreen"
+        Background="#FFF0F0F0" Foreground="#FF202124"
+        FontFamily="Segoe UI" FontSize="12">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition x:Name="EventLogRow" Height="0"/>
+            <RowDefinition Height="24"/>
+        </Grid.RowDefinitions>
+
+        <Menu x:Name="MainMenu" Grid.Row="0" Background="#FFF7F7F7" Visibility="Collapsed">
+            <MenuItem Header="_Файл">
+                <MenuItem Header="_Загрузить изображение…" Click="LoadImage_Click"/>
+                <MenuItem Header="Сохранить кадр как…" Click="SaveFrame_Click"/>
+                <Separator/>
+                <MenuItem Header="_Сбросить" Click="Reset_Click"/>
+                <Separator/>
+                <MenuItem Header="В_ыход" Click="Exit_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Вид">
+                <MenuItem Header="Компактный режим" Click="CompactMode_Click"/>
+                <MenuItem Header="Полный режим" Click="FullMode_Click"/>
+                <Separator/>
+                <MenuItem Header="Пауза предпросмотра" Click="PreviewToggle_Click"/>
+            </MenuItem>
+            <MenuItem Header="_Справка">
+                <MenuItem Header="_О Renderer" Click="About_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <ToolBarTray Grid.Row="1" Background="#FFE6E6E6">
+            <ToolBar Band="0" BandIndex="0">
+                <TextBlock Text="Источник:" VerticalAlignment="Center" Margin="3,0,2,0"/>
+                <ComboBox x:Name="SourceSelector" Width="170" SelectionChanged="SourceSelector_SelectionChanged">
+                    <ComboBoxItem Content="Сплошной цвет" Tag="Solid"/>
+                    <ComboBoxItem Content="Градиент" Tag="Gradient"/>
+                    <ComboBoxItem Content="Изображение" Tag="Image"/>
+                </ComboBox>
+                <Separator/>
+                <Button x:Name="PreviewToggleButton" Content="Пауза" Click="PreviewToggle_Click"/>
+                <Button Content="Сохранить кадр" Click="SaveFrame_Click"/>
+                <Separator/>
+                <TextBlock Text="Частота:" VerticalAlignment="Center" Margin="3,0,2,0"/>
+                <ComboBox x:Name="TargetFpsSelector" Width="90" SelectionChanged="TargetFpsSelector_SelectionChanged">
+                    <ComboBoxItem Content="15 кадров/с" Tag="15"/>
+                    <ComboBoxItem Content="30 кадров/с" Tag="30"/>
+                    <ComboBoxItem Content="60 кадров/с" Tag="60"/>
+                </ComboBox>
+                <Separator/>
+                <CheckBox x:Name="AlwaysOnTopCheck" Content="Поверх окон" VerticalAlignment="Center"
+                          Margin="5,0,8,0" Click="AlwaysOnTop_Click"/>
+                <Button x:Name="ModeToggleButton" Content="Полный режим" Click="ModeToggle_Click" Background="#FFDBE8F6"/>
+            </ToolBar>
+        </ToolBarTray>
+
+        <Grid x:Name="WorkspaceGrid" Grid.Row="2" Margin="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="278"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition x:Name="DiagnosticsColumn" Width="0"/>
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Margin="0,0,8,0">
+                <StackPanel>
+                    <GroupBox Header="Параметры">
+                        <StackPanel>
+                            <TextBlock x:Name="PaletteTitle" Text="Цвет заливки" Margin="0,0,0,4"/>
+                            <StackPanel x:Name="GradientStopsPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,5">
+                                <Button x:Name="GradientStartButton" Click="GradientStart_Click" Padding="6,3" Margin="0,0,6,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="GradientStartSwatch" Width="22" Height="16" Background="#FF00A8FF"
+                                                BorderBrush="#FF777777" BorderThickness="1" Margin="0,0,5,0"/>
+                                        <TextBlock Text="Начало" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="GradientEndButton" Click="GradientEnd_Click" Padding="6,3">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="GradientEndSwatch" Width="22" Height="16" Background="#FFB452FF"
+                                                BorderBrush="#FF777777" BorderThickness="1" Margin="0,0,5,0"/>
+                                        <TextBlock Text="Конец" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                            <controls:PaletteColorPicker x:Name="ColorPicker" HorizontalAlignment="Left"/>
+                            <WrapPanel x:Name="QuickColorsPanel" Margin="0,6,0,0"/>
+                            <StackPanel x:Name="GradientDirectionPanel" Visibility="Collapsed" Margin="0,8,0,0">
+                                <TextBlock Text="Направление градиента"/>
+                                <ComboBox x:Name="GradientDirectionSelector" SelectionChanged="GradientDirectionSelector_SelectionChanged">
+                                    <ComboBoxItem Content="Горизонтальный" Tag="Horizontal"/>
+                                    <ComboBoxItem Content="Вертикальный" Tag="Vertical"/>
+                                    <ComboBoxItem Content="Диагональный" Tag="Diagonal"/>
+                                </ComboBox>
+                            </StackPanel>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox x:Name="ImageSettingsPanel" Header="Изображение" Visibility="Collapsed">
+                        <StackPanel>
+                            <Button Content="Выбрать файл…" Click="LoadImage_Click"/>
+                            <TextBlock x:Name="ImageFileText" Text="Файл не выбран"
+                                       Foreground="#FF606060" TextWrapping="Wrap" Margin="0,6,0,7"/>
+                            <TextBlock Text="Размещение"/>
+                            <ComboBox x:Name="ImageScaleModeSelector" SelectionChanged="ImageScaleModeSelector_SelectionChanged">
+                                <ComboBoxItem Content="Вписать целиком" Tag="Contain"/>
+                                <ComboBoxItem Content="Заполнить область" Tag="Cover"/>
+                                <ComboBoxItem Content="Растянуть" Tag="Stretch"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </GroupBox>
+
+                </StackPanel>
+            </ScrollViewer>
+
+            <GroupBox Grid.Column="1" Header="Предпросмотр" Margin="0,0,8,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <DockPanel Grid.Row="0" Margin="0,0,0,7">
+                        <TextBlock x:Name="PreviewTitleText" Text="Однотонный цвет" FontWeight="SemiBold"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                            <TextBlock Text="Масштаб:" Foreground="#FF606060" VerticalAlignment="Center" Margin="0,0,3,0"/>
+                            <ComboBox x:Name="PreviewScaleSelector" Width="112" SelectionChanged="PreviewScaleSelector_SelectionChanged">
+                                <ComboBoxItem Content="Вписать" Tag="Fit"/>
+                                <ComboBoxItem Content="Заполнить" Tag="Fill"/>
+                                <ComboBoxItem Content="100%" Tag="Original"/>
+                            </ComboBox>
+                        </StackPanel>
+                    </DockPanel>
+                    <Border Grid.Row="1" Background="#FF252525" BorderBrush="#FF888888" BorderThickness="1" Padding="5">
+                        <Grid ClipToBounds="True">
+                            <Viewbox x:Name="PreviewViewbox" Stretch="Uniform" ClipToBounds="True">
+                                <Image x:Name="PreviewImage" Width="960" Height="540" Stretch="Fill"
+                                       SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="Linear"/>
+                            </Viewbox>
+                            <ScrollViewer x:Name="PreviewScrollViewer" Visibility="Collapsed"
+                                          HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                                <Image x:Name="OriginalPreviewImage" Width="960" Height="540"
+                                       SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="Linear"/>
+                            </ScrollViewer>
+                        </Grid>
+                    </Border>
+                    <DockPanel Grid.Row="2" Margin="0,7,0,0">
+                        <TextBlock x:Name="PreviewSourceBadge" Text="СПЛОШНОЙ ЦВЕТ" FontWeight="SemiBold" FontSize="10"/>
+                        <TextBlock x:Name="PreviewSizeText" Text="960 × 540 · BGRA32"
+                                   Foreground="#FF606060" HorizontalAlignment="Right" FontSize="10"/>
+                    </DockPanel>
+                </Grid>
+            </GroupBox>
+
+            <ScrollViewer x:Name="DiagnosticsPanel" Grid.Column="2" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel>
+                    <GroupBox Header="Производительность">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Источник" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticSourceText" Grid.Row="0" Grid.Column="1" Text="Однотонный цвет" FontWeight="SemiBold" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="1" Text="Частота кадров" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticActualFpsText" Grid.Row="1" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="2" Text="Генерация" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticSourceRenderTimeText" Grid.Row="2" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="3" Text="Загрузка в WPF" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticBitmapUploadTimeText" Grid.Row="3" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="4" Text="Всего на кадр" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock x:Name="DiagnosticRenderTimeText" Grid.Row="4" Grid.Column="1" Text="—" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="5" Text="Размер кадра" Foreground="#FF606060" Margin="0,2,8,6"/>
+                            <TextBlock Grid.Row="5" Grid.Column="1" Text="960 × 540" Margin="0,2,0,6"/>
+                            <TextBlock Grid.Row="6" Text="Формат" Foreground="#FF606060" Margin="0,2,8,0"/>
+                            <TextBlock Grid.Row="6" Grid.Column="1" Text="BGRA32" Margin="0,2,0,0"/>
+                        </Grid>
+                    </GroupBox>
+
+                    <GroupBox Header="Память">
+                        <StackPanel>
+                            <TextBlock Text="Буфер кадра" Foreground="#FF606060"/>
+                            <TextBlock x:Name="DiagnosticMemoryText" Text="1,98 МиБ" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+
+                    <GroupBox Header="Вывод">
+                        <StackPanel>
+                            <TextBlock x:Name="OutputStateText" Text="Предпросмотр на экране" FontWeight="SemiBold"/>
+                            <TextBlock Text="HID-устройство не подключено" Foreground="#FF606060" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </GroupBox>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+
+        <GroupBox x:Name="EventLogPanel" Grid.Row="3" Header="Журнал событий" Margin="8,0,8,4" Visibility="Collapsed">
+            <TextBox x:Name="LogTextBox" IsReadOnly="True" TextWrapping="NoWrap"
+                     VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto"
+                     FontFamily="Consolas" FontSize="10" Padding="5"
+                     Background="#FFFFFFFF" Foreground="#FF202124"/>
+        </GroupBox>
+
+        <StatusBar Grid.Row="4" Background="#FFE6E6E6" Foreground="#FF202124">
+            <StatusBarItem><TextBlock x:Name="StatusText" Text="Инициализация Renderer…"/></StatusBarItem>
+            <Separator/>
+            <StatusBarItem><TextBlock x:Name="ModeStatusText" Text="Компактный режим"/></StatusBarItem>
+        </StatusBar>
+    </Grid>
+</Window>
