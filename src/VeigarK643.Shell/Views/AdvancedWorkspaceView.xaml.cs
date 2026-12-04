@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.IO;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
 using System.Windows;
@@ -374,13 +375,13 @@ public partial class AdvancedWorkspaceView : UserControl
             Index = index;
             Name = name;
             Description = description;
-            AccentBrush = new SolidColorBrush((Color)new ColorConverter().ConvertFromString(accentHex));
+            AccentBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(accentHex));
             StatusBrush = new SolidColorBrush(Color.FromRgb(111, 190, 151));
         }
 
         public int Index { get; }
 
-        public string IndexLabel => Index.ToString("00");
+        public string IndexLabel => Index.ToString("00", CultureInfo.InvariantCulture);
 
         public string Name { get; set; }
 
