@@ -16,4 +16,7 @@
     <Resource Include="..\..\assets\branding\key.png" Link="assets\branding\key.png" />
     <Resource Include="..\..\assets\layout\veigar-k643-layout.json" Link="assets\layout\veigar-k643-layout.json" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Veigar.Renderer.Core\Veigar.Renderer.Core.csproj" />
+  </ItemGroup>
 </Project>

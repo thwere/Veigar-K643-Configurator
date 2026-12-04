@@ -1,70 +1,68 @@
-# Veigar Renderer
+# Veigar Renderer Core
 
-Veigar Renderer is an optional developer-oriented rendering workbench for Veigar K643 Configurator. It is developed in isolation on the `feature/veigar-renderer` branch and is not required for normal configurator use.
+Veigar Renderer is the internal frame-processing engine used by Veigar K643 Configurator. It is not intended to be a separate user-facing application.
 
-## Interface modes
+The Configurator owns projects, profiles, presets, editor state, the timeline and the user interface. Renderer Core receives evaluated sources or frames, performs visual processing and returns frame data. It does not own the user's library and does not communicate with the keyboard directly.
 
-- **Compact mode** is the default startup mode. It is intended to remain open beside the main configurator for previewing and making small changes.
-- **Full mode** exposes the diagnostics panel, event log, menu and extended workspace controls.
-- The window can optionally stay above other windows.
+## Current implementation
 
-## Current prototype
+Renderer Core currently contains:
 
-The standalone WPF workbench does not connect to the keyboard.
+- PixelFrame: owned BGRA32 frame buffer.
+- RendererColor: RGBA color value and basic color helpers.
+- Static solid-color, linear-gradient and image frame sources.
+- RequiresContinuousRendering, allowing static sources to render only when their inputs change.
+- LayerBlendMode: Replace, Blend and Priority Overlay.
+- LayerPixelSample: explicit Color, Off and Transparent states.
+- KeyboardLayerCompositor: deterministic layer composition into one RGB value per physical key.
 
-Implemented:
-- Solid-color source.
-- Horizontal, vertical, and diagonal linear gradients.
-- HSV color palette with saturation control, matching the color selection approach used in the configurator.
-- Quick color swatches.
-- Static image loading (PNG, JPEG, BMP, TIFF).
-- Image scaling modes: contain, cover, and stretch.
-- Fit, fill and original-size preview modes.
-- PNG export of the current rendered frame.
-- Selectable preview update rate for future animated sources.
-- Separate generation and WPF bitmap-upload timings in full-mode diagnostics.
-- BGRA32 frame buffer shared by the Core and Workbench projects.
+The former standalone WPF Workbench remains in the repository as a development prototype for inspecting frame sources and renderer performance. It is not the product architecture and is not launched by the Configurator.
 
-## Rendering behavior
+## Layer composition contract
 
-The current solid-color, gradient and static-image sources are time-independent. They render once when their settings change; the application does not continuously regenerate or upload an unchanged frame.
+Layers are evaluated from the lowest priority to the highest priority.
 
-The Core interface exposes `RequiresContinuousRendering`. Future animated sources can opt into the frame loop, while static sources keep the UI thread idle. Static image scaling caches the completed target frame. Gradient sources precompute a color lookup table and coordinate maps rather than interpolating every pixel through floating-point operations on each frame.
+| Mode | Missing / transparent sample inside the target mask | Color sample |
+|---|---|---|
+| Replace | Turns the key off; lower layers are hidden | Replaces the accumulated color |
+| Blend | Leaves the accumulated color unchanged | Alpha-composites with the accumulated color, using layer opacity |
+| Priority Overlay | Passes the lower layer through | Replaces the accumulated color without blending |
 
-## Run locally
+An explicit Off sample is distinct from Transparent:
 
-Run on Windows with .NET 10 SDK:
+- Off forces black in Replace and Priority Overlay.
+- Off blends towards black in Blend mode.
+- Transparent is treated as off by Replace, ignored by Blend and passed through by Priority Overlay.
+
+This allows the same target mask to produce the three discussed behaviors. A layer's TargetKeys is its coverage mask; omitted samples inside that mask are interpreted according to the selected blend mode.
+
+## Automated checks
+
+The dependency-free smoke-test runner verifies the three Numpad scenarios, explicit Off behavior and expected color output:
 
 ```powershell
-dotnet run --project src/Veigar.Renderer.Workbench/Veigar.Renderer.Workbench.csproj
+dotnet run --project tools/Veigar.Renderer.Core.SmokeTests/Veigar.Renderer.Core.SmokeTests.csproj
 ```
 
-## Planned frame sources
-
-The source model is designed to be extended with:
-- Animated images (GIF/APNG).
-- Video files.
-- Live desktop capture (experimental), initially as a preview source and later as an optional input to keyboard output.
-- Window or region capture, depending on the capture backend and Windows APIs selected.
-
-Desktop capture must remain explicitly user-initiated. Capture, decoding, processing, keyboard mapping, and HID output should be measurable as separate stages.
-
-## Intended pipeline
-
-```text
-Frame source
-    -> frame processing
-    -> optional transforms / effects
-    -> keyboard layout sampling
-    -> output sink (preview or K643 HID)
-```
-
-The current prototype implements frame sources and screen preview only. Keyboard layout sampling and HID output are intentionally absent. This prevents rendering experiments from changing the physical keyboard while the image pipeline is still being developed.
+The Windows CI workflow runs these checks and builds the WPF applications.
 
 ## Architecture constraints
 
-- Keep `Veigar.Renderer.Core` independent from WPF and HID.
-- Keep image/video/screen decoding in source adapters, not in the rendering core.
-- Treat frame format and dimensions as explicit pipeline metadata.
-- Add processing stages independently and test them with deterministic input frames.
-- Keep the renderer optional; the main configurator must not depend on it until the standalone pipeline is stable.
+- Keep Renderer Core independent from WPF, HID and operating-system capture APIs.
+- Keep project storage and preset libraries in Configurator services, not in Renderer Core.
+- Keep frame format, dimensions and color semantics explicit.
+- Keep layer composition deterministic and testable without a physical keyboard.
+- Keep expensive work demand-driven. A loaded core must not continuously render when no changing source requires it.
+- Treat imported project and media files as data. Do not execute user-supplied scripts.
+
+## Planned stages
+
+1. Integrated Advanced Studio shell and persisted window behavior.
+2. Project document model and editable layer stack.
+3. Timeline, keyframes, interpolation and transition envelopes.
+4. Interactive Logic Editor and event runtime.
+5. Audio analysis and audio-driven values.
+6. Asset sources, renderer processing and keyboard-layout sampling.
+7. Test-on-device workflow, preset publishing and the Simple Mode animation library.
+
+Only the items listed under Current implementation are implemented. The planned stages are not yet product functionality.

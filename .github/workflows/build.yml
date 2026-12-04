@@ -42,6 +42,12 @@ jobs:
       - name: Build Veigar Renderer Workbench
         run: dotnet build src/Veigar.Renderer.Workbench/Veigar.Renderer.Workbench.csproj --configuration Release --no-restore
 
+      - name: Restore renderer core smoke tests with NuGet security audit
+        run: dotnet restore tools/Veigar.Renderer.Core.SmokeTests/Veigar.Renderer.Core.SmokeTests.csproj --verbosity minimal -p:NuGetAudit=true -p:NuGetAuditMode=all
+
+      - name: Run renderer core smoke tests
+        run: dotnet run --project tools/Veigar.Renderer.Core.SmokeTests/Veigar.Renderer.Core.SmokeTests.csproj --configuration Release --no-restore
+
       - name: Publish layout editor (portable x64)
         run: dotnet publish tools/VeigarK643.LayoutEditor/VeigarK643.LayoutEditor.csproj --configuration Release --runtime win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true --output publish/layout-editor
 

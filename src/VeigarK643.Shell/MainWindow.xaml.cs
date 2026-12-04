@@ -102,6 +102,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        InitializeAdvancedMode();
         MinimizeGlyph.FontFamily = new FontFamily("Segoe UI");
         CloseGlyph.FontFamily = new FontFamily("Segoe UI");
         CreateKeyVisuals();
@@ -113,6 +114,8 @@ public partial class MainWindow : Window
         PreviewKeyDown += MainWindow_PreviewKeyDown;
         Closed += (_, _) =>
         {
+            CaptureAdvancedWindowState();
+            SaveUiSettings();
             StopPhysicalKeyboardCapture();
             StopPhysicalInputMonitoring();
             _profileSaveTimer.Stop();
