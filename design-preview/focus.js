@@ -24,7 +24,6 @@
   const tintLayer = document.getElementById("tintLayer");
   const hitLayer = document.getElementById("hitLayer");
   const rail = document.getElementById("rail");
-  const toolBlob = document.getElementById("toolBlob");
   const toolTitle = document.getElementById("toolTitle");
   const colorSectionLabel = document.getElementById("colorSectionLabel");
   const modeLabel = document.getElementById("modeLabel");
@@ -181,32 +180,25 @@
     const railRect = rail.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
     const y = btnRect.top - railRect.top;
-    const fromY = parseFloat(toolBlob.dataset.y || "0");
-    const dist = Math.abs(y - fromY);
+    const prevY = parseFloat(rail.dataset.blobY || "0");
 
-    toolBlob.dataset.y = String(y);
+    rail.dataset.blobY = String(y);
+    rail.style.setProperty("--blob-y", y + "px");
+
+    // tell the blob which way we travel so it stretches from the right origin
+    rail.dataset.dir = y >= prevY ? "down" : "up";
 
     if (!animate) {
-      toolBlob.style.transition = "none";
-      toolBlob.style.transform = "translateY(" + y + "px) scale(1,1)";
-      void toolBlob.offsetHeight; // reflow
-      toolBlob.style.transition = "";
+      rail.classList.remove("is-moving");
       return;
     }
 
-    // Stretch along the direction of travel while moving, then settle to a circle.
-    // Use a squish transform so it reads as a soft gooey blob, not a sliding disc.
-    const stretch = Math.min(0.5, dist / 400);          // 0..0.5
-    const sx = 1 - stretch * 0.28;                       // slightly thinner across
-    const sy = 1 + stretch * 0.55;                       // longer along travel
-    toolBlob.style.transition = "transform .34s cubic-bezier(.34,1.28,.5,1)";
-    toolBlob.style.transform = "translateY(" + y + "px) scale(" + sx + ", " + sy + ")";
-    // settle back to circle
-    clearTimeout(toolBlob._settle);
-    toolBlob._settle = setTimeout(() => {
-      toolBlob.style.transition = "transform .28s cubic-bezier(.4,1.4,.5,1)";
-      toolBlob.style.transform = "translateY(" + y + "px) scale(1,1)";
-    }, 200);
+    // restart the stretch keyframe (translate itself is CSS-transitioned)
+    rail.classList.remove("is-moving");
+    void rail.offsetWidth; // reflow to restart animation
+    rail.classList.add("is-moving");
+    clearTimeout(rail._settle);
+    rail._settle = setTimeout(() => rail.classList.remove("is-moving"), 460);
   }
 
   function selectTool(tool, animate) {

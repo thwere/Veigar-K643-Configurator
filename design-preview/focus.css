@@ -44,22 +44,25 @@ body {
   overflow-x: hidden;
 }
 
-/* ============ Ambient background animation (behind window) ============ */
+/* ============ Ambient light INSIDE the app scene ============
+   Sits behind the keyboard, inside .scene, so it lights the glass
+   panels and the board from within the window. Fully animated. */
 .ambient {
-  position: fixed; inset: -20vmax; z-index: 0;
-  pointer-events: none; filter: blur(60px); opacity: .55;
+  position: absolute; inset: 0; z-index: 0;
+  pointer-events: none; overflow: hidden;
+  border-radius: inherit;
 }
 .ambient .blob {
-  position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%;
-  will-change: transform;
+  position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%;
+  will-change: transform; filter: blur(46px);
   mix-blend-mode: screen;
 }
-.ambient .b1 { left: 4%;  top: 8%;  background: radial-gradient(circle, rgba(109,140,255,.55), transparent 62%); animation: drift1 24s ease-in-out infinite; }
-.ambient .b2 { right: 0%; top: 34%; background: radial-gradient(circle, rgba(140,109,255,.42), transparent 62%); animation: drift2 30s ease-in-out infinite; }
-.ambient .b3 { left: 30%; bottom: -4%; background: radial-gradient(circle, rgba(70,120,255,.30), transparent 60%); animation: drift3 36s ease-in-out infinite; }
-@keyframes drift1 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(6vmax,4vmax,0) scale(1.12)} }
-@keyframes drift2 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-5vmax,6vmax,0) scale(1.08)} }
-@keyframes drift3 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(4vmax,-5vmax,0) scale(1.1)} }
+.ambient .b1 { left: -6%;  top: 6%;  background: radial-gradient(circle, rgba(109,140,255,.62), transparent 64%); animation: drift1 24s ease-in-out infinite; }
+.ambient .b2 { right: -8%; top: 30%; background: radial-gradient(circle, rgba(140,109,255,.50), transparent 64%); animation: drift2 30s ease-in-out infinite; }
+.ambient .b3 { left: 22%; bottom: -6%; background: radial-gradient(circle, rgba(70,120,255,.42), transparent 62%); animation: drift3 36s ease-in-out infinite; }
+@keyframes drift1 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(5%,6%,0) scale(1.14)} }
+@keyframes drift2 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-6%,7%,0) scale(1.1)} }
+@keyframes drift3 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(4%,-6%,0) scale(1.12)} }
 
 /* ============ App window (square corners) ============ */
 .app {
@@ -136,13 +139,12 @@ body {
   grid-area: scene; position: relative; min-height: 0;
   padding: 0 296px 0 84px;   /* leave room for rail + inspector */
   display: grid; grid-template-rows: 1fr auto; place-items: center;
-  background:
-    radial-gradient(90% 70% at 50% 44%, rgba(109,140,255,.10), transparent 62%);
+  isolation: isolate;        /* ambient blobs blend inside this context */
+  background: radial-gradient(90% 70% at 50% 44%, rgba(20,24,34,.35), transparent 70%);
 }
 
 /* ---- Keyboard stage ---- */
-.stage { position: relative; width: 100%; max-width: 720px; display: grid; place-items: center; }
-.board { position: relative; width: 100%; aspect-ratio: 599 / 222; }
+.stage { position: relative; z-index: 1; width: 100%; max-width: 720px; display: grid; place-items: center; }
 
 /* layer stack — order comes from DOM; no z-index on tint so its
    mix-blend-mode can see the png beneath it in the same context */
@@ -188,39 +190,92 @@ body {
   font-size: 11px; color: var(--text-3); }
 .caption-mode { color: var(--text-2); font-weight: 600; }
 
-/* ============ Left tool rail (flush circles) ============ */
+/* ============ Left tool rail (glass, flush circles) ============ */
+/* Glass recipe adapted from the reference: translucent fill + blurred
+   backdrop + stacked inset reflex shadows driven by two multipliers. */
 .rail {
+  --c-glass: #bbbbbc;
+  --c-light: #fff;
+  --c-dark: #000;
+  --glass-reflex-dark: 2;
+  --glass-reflex-light: .3;
+  --saturation: 150%;
+
   position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
   z-index: 40;
   width: 56px; padding: 0;          /* no inner padding: circle reaches edges */
-  background: var(--glass);
-  backdrop-filter: blur(22px) saturate(150%);
-  border: 1px solid var(--glass-edge);
-  border-radius: 28px;
-  box-shadow: 0 22px 50px -18px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);
+  background-color: color-mix(in srgb, var(--c-glass) 12%, transparent);
+  backdrop-filter: blur(8px) saturate(var(--saturation));
+  -webkit-backdrop-filter: blur(8px) saturate(var(--saturation));
+  border: none; border-radius: 28px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+    inset 1.8px 3px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+    inset -2px -2px 0px -2px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+    inset -3px -8px 1px -6px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+    inset -.3px -1px 4px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 12%), transparent),
+    inset -1.5px 2.5px 0px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 0px 3px 4px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 2px -6.5px 1px -4px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 1px 5px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 6px 16px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
   display: flex; flex-direction: column; align-items: center;
 }
-/* moving blob indicator */
-.tool-blob {
-  position: absolute; left: 0; width: 56px; height: 56px; border-radius: 50%;
-  top: 0; z-index: 0;
-  background: linear-gradient(160deg, var(--accent-2), var(--accent));
-  box-shadow: 0 8px 22px -6px var(--accent), inset 0 1px 0 rgba(255,255,255,.35);
-  will-change: transform;
+
+/* Moving blob indicator: a second glass pill riding the rail.
+   Position via `translate`, stretch via animated `scale`; its
+   transform-origin flips to the side it travels FROM. */
+.rail::after {
+  content: "";
+  position: absolute;
+  left: 0; top: 0;
+  display: block;
+  width: 56px; height: 54px;
+  border-radius: 50%;
+  z-index: 0;
+  background-color: color-mix(in srgb, var(--c-glass) 36%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 10%), transparent),
+    inset 2px 1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 90%), transparent),
+    inset -1.5px -1px 0px -1px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 80%), transparent),
+    inset -2px -6px 1px -5px color-mix(in srgb, var(--c-light) calc(var(--glass-reflex-light) * 60%), transparent),
+    inset -1px 2px 3px -1px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 20%), transparent),
+    inset 0px -4px 1px -2px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 10%), transparent),
+    0px 3px 6px 0px color-mix(in srgb, var(--c-dark) calc(var(--glass-reflex-dark) * 8%), transparent);
+  translate: 0 var(--blob-y, 0px);
+  transform-origin: center top;
+  transition: translate 400ms cubic-bezier(1, 0, .4, 1),
+              background-color 400ms cubic-bezier(1, 0, .4, 1),
+              box-shadow 400ms cubic-bezier(1, 0, .4, 1);
   pointer-events: none;
 }
+/* origin sits on the side we came from, so the stretch points back */
+.rail[data-dir="down"]::after { transform-origin: center top; }
+.rail[data-dir="up"]::after   { transform-origin: center bottom; }
+.rail.is-moving::after { animation: blobStretch 440ms ease; }
+
+@keyframes blobStretch {
+  0%   { scale: 1 1; }
+  45%  { scale: .9 1.16; }
+  100% { scale: 1 1; }
+}
+
 .tbtn {
   position: relative; z-index: 1;
-  width: 56px; height: 56px; flex: 0 0 56px;
+  width: 56px; height: 54px; flex: 0 0 54px;
   display: grid; place-items: center;
   background: transparent; border: 0; cursor: pointer;
-  color: var(--text-2); transition: color .15s ease;
+  color: var(--text-2);
 }
-.tbtn svg { width: 20px; height: 20px; }
+.tbtn svg { width: 20px; height: 20px; display: block;
+  transition: scale 200ms cubic-bezier(.5, 0, 0, 1); }
 .tbtn:hover { color: var(--text); }
-.tbtn.is-active { color: var(--accent-fg); }
-.tbtn.is-active:hover { color: var(--accent-fg); }
-.tsep { width: 24px; height: 1px; background: var(--glass-edge); flex: none; margin: 2px 0; }
+.tbtn:hover svg { scale: 1.2; }
+.tbtn.is-active { color: var(--text); }
+.tbtn.is-active:hover { color: var(--text); }
+.tbtn.is-active svg { scale: 1; }
+.tsep { width: 24px; height: 1px; flex: 0 0 1px; margin: 3px 0;
+  background: var(--glass-edge); }
 
 /* ============ Right inspector (glass) ============ */
 .inspector {
@@ -298,5 +353,6 @@ body {
 /* ============ Reduced motion ============ */
 @media (prefers-reduced-motion: reduce) {
   .ambient .blob { animation: none; }
-  .tool-blob { transition: none !important; }
+  .rail::after { transition: none !important; }
+  .rail.is-moving::after { animation: none; }
 }

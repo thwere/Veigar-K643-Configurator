@@ -8,13 +8,6 @@
 </head>
 <body>
 
-<!-- Ambient light behind the window (very light animation) -->
-<div class="ambient" aria-hidden="true">
-  <span class="blob b1"></span>
-  <span class="blob b2"></span>
-  <span class="blob b3"></span>
-</div>
-
 <div class="app" id="app">
 
   <!-- Titlebar (glass) -->
@@ -58,6 +51,13 @@
   <!-- Scene -->
   <section class="scene">
 
+    <!-- Animated ambient light — inside the scene, behind the keyboard -->
+    <div class="ambient" aria-hidden="true">
+      <span class="blob b1"></span>
+      <span class="blob b2"></span>
+      <span class="blob b3"></span>
+    </div>
+
     <!-- Keyboard: glow behind png, tint above png, transparent hits on top -->
     <div class="stage">
       <div class="board" id="board">
@@ -74,7 +74,6 @@
 
     <!-- Left tool rail with moving blob -->
     <nav class="rail" id="rail" aria-label="Инструменты">
-      <span class="tool-blob" id="toolBlob" aria-hidden="true"></span>
       <button class="tbtn is-active" data-tool="brush" title="Кисть (B)">
         <svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 3-1.2 3.4-2.6.3-1.1 1-2 2.1-2.3l6.8-6.8-2.6-2.6-6.8 6.8c-.3 1.1-1.2 1.8-2.3 2.1C3.2 15 2 15.5 2 18c0 1 .8 2 2 2z" fill="currentColor"/></svg>
       </button>
