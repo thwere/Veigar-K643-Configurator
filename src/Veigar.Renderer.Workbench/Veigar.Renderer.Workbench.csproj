@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>WinExe</OutputType>
+        <TargetFramework>net10.0-windows</TargetFramework>
+        <UseWPF>true</UseWPF>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <RootNamespace>Veigar.Renderer.Workbench</RootNamespace>
+        <AssemblyName>Veigar Renderer Workbench</AssemblyName>
+        <AnalysisLevel>10.0-recommended</AnalysisLevel>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\Veigar.Renderer.Core\Veigar.Renderer.Core.csproj" />
+    </ItemGroup>
+</Project>
