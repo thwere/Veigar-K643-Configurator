@@ -5,50 +5,51 @@
 (function () {
   "use strict";
 
-  // ---------------- Theme metadata ----------------
-  const THEMES = {
-    a: {
-      name: "A · Obsidian",
-      desc: "Холодный графит с синим акцентом. Текущее направление проекта, но с вычищенной сеткой, типографикой и радиус-шкалой.",
+  // ---------------- Layout variant metadata ----------------
+  // Each variant is a DIFFERENT layout, not just a recolor.
+  const VARIANTS = {
+    toolbar: {
+      name: "1 · Toolbar",
+      desc: "Классическая компоновка: горизонтальная панель инструментов сверху, клавиатура в центре, инспектор справа. Ближе всего к текущему билду — узнаваемо и предсказуемо.",
       tokens: { accent: "#6d8cff", bg: "#14161c", panel: "#1c1f27" },
       list: [
-        "Акцент #6D8CFF — узнаваемый «софтовый» синий, не конкурирует с подсветкой клавиш.",
-        "Плоские поверхности, тонкие бордеры, минимум свечения.",
-        "Активный инструмент — заливка акцентом (как в текущем билде).",
-        "Радиусы: 6 / 10 / 16 px.",
+        "Верхняя панель: инструменты слева, профиль и управление окном справа.",
+        "Инспектор — постоянная колонка справа, ничего не перекрывает сцену.",
+        "Клавиатура получает максимум места по центру.",
+        "Самый безопасный вариант для миграции: структура совпадает с текущей.",
       ],
     },
-    b: {
-      name: "B · Crimson",
-      desc: "Бренд-красный Redragon как основной акцент на тёплом графите. Более «геймерский» характер, ближе к упаковке бренда.",
-      tokens: { accent: "#e23a2e", bg: "#17130f", panel: "#1f1915" },
+    studio: {
+      name: "2 · Studio",
+      desc: "Инструменты уходят в левый вертикальный рейл, как в графических редакторах. Сцена шире, инспектор справа остаётся. Ощущается «профессиональнее».",
+      tokens: { accent: "#6d8cff", bg: "#14161c", panel: "#1c1f27" },
       list: [
-        "Акцент #E23A2E — бренд-красный, согласован с логотипом.",
-        "Тёплые нейтрали вместо холодного графита.",
-        "Хорошо читается в тёмной комнате, но красный акцент менее нейтрален для длительной работы.",
-        "Радиусы: 6 / 10 / 16 px.",
+        "Вертикальный рейл инструментов слева — иконки крупнее, легче попасть.",
+        "Больше места по ширине для клавиатуры.",
+        "Инспектор справа без изменений — привычная логика.",
+        "Хорошо масштабируется, если инструментов станет больше.",
       ],
     },
-    c: {
-      name: "C · Studio",
-      desc: "Почти чёрный графит + янтарный акцент. Профессиональный «студийный» вид, сильнее контраст между панелями и сценой.",
-      tokens: { accent: "#f0a929", bg: "#0f1115", panel: "#15181e" },
+    focus: {
+      name: "3 · Focus",
+      desc: "Сцена на весь экран, а инструменты и инспектор — плавающие стеклянные панели поверх. Максимум внимания клавиатуре, интерфейс «растворяется».",
+      tokens: { accent: "#6d8cff", bg: "#14161c", panel: "#1c1f27" },
       list: [
-        "Акцент #F0A929 — тёплый янтарь, отлично отделяет активные элементы от холодных клавиш.",
-        "Самый тёмный фон и самый высокий контраст панелей.",
-        "Чуть крупнее радиусы (8 / 12 / 18 px) — мягче, «продуктовее».",
-        "Риск: янтарь может спорить с жёлтой подсветкой клавиш.",
+        "Клавиатура — главный объект, фон с мягким свечением по центру.",
+        "Плавающий рейл инструментов слева (pill-форма).",
+        "Плавающий инспектор справа, полупрозрачный, со свечением.",
+        "Самый «премиальный» вид, но панели занимают часть сцены.",
       ],
     },
-    d: {
-      name: "D · Porcelain",
-      desc: "Светлая тема. Чистый «бумажный» интерфейс для дневной работы и презентаций. Проверка, что дизайн держится и в свете.",
+    daylight: {
+      name: "4 · Daylight",
+      desc: "Светлая тема и другая структура: инспектор превращается в нижний трей на всю ширину под клавиатурой. Другой характер — чище, «бумажнее».",
       tokens: { accent: "#3d6bff", bg: "#eef0f4", panel: "#ffffff" },
       list: [
         "Светлые поверхности, синий акцент, мягкие тени.",
-        "Клавиши — белые с тонким бордером; подсветка читается как реальная.",
-        "Проверяет контраст типографики и состояний вне тёмной темы.",
-        "Не обязательна для релиза, но полезна как стресс-тест системы токенов.",
+        "Инспектор — горизонтальный трей снизу, в три колонки.",
+        "Клавиатура шире, потому что нет боковой панели.",
+        "Стресс-тест системы токенов: тот же дизайн обязан работать и в свете.",
       ],
     },
   };
@@ -85,12 +86,12 @@
     recent: ["#6D8CFF", "#E23A2E", "#B36DE8", "#31C48D", "#F0A929"],
     quick: ["#D51E25", "#6D8CFF", "#8B7BFF", "#31C48D", "#F0A929", "#22B8CF", "#E85D9E", "#FFFFFF"],
     isPainting: false,
-    theme: "a",
+    variant: "toolbar",
   };
 
   // ---------------- DOM refs ----------------
   const board = document.getElementById("board");
-  const panel = document.getElementById("panel");
+  const inspector = document.getElementById("inspector");
   const panelToggle = document.getElementById("panelToggle");
   const toolTitle = document.getElementById("toolTitle");
   const colorSectionLabel = document.getElementById("colorSectionLabel");
@@ -279,7 +280,7 @@
       document.querySelectorAll(".tbtn").forEach(b => b.classList.toggle("is-active", b === btn));
       toolTitle.textContent = TOOL_NAMES[state.tool] || "ИНСТРУМЕНТ";
       modeLabel.textContent = "Режим: " + (TOOL_NAMES[state.tool] || "").toLowerCase();
-      const cap = document.querySelector(".bc-hint");
+      const cap = document.getElementById("modeHint");
       if (cap) cap.textContent = TOOL_HINTS[state.tool] || "";
       colorSectionLabel.textContent = state.tool === "eraser" ? "ЛАСТИК"
         : state.tool === "eyedropper" ? "ПИПЕТКА"
@@ -392,16 +393,12 @@
 
   // ---------------- Panel collapse ----------------
   panelToggle.addEventListener("click", () => {
-    panel.classList.toggle("collapsed");
-    panelToggle.textContent = panel.classList.contains("collapsed") ? "‹" : "›";
+    inspector.classList.toggle("collapsed");
+    panelToggle.textContent = inspector.classList.contains("collapsed") ? "‹" : "›";
   });
 
   // ---------------- Profile menu ----------------
   profilePill.addEventListener("click", e => {
-    if (e.target.closest(".profile-more")) return;
-    profileMenu.hidden = !profileMenu.hidden;
-  });
-  document.querySelector(".profile-more").addEventListener("click", e => {
     e.stopPropagation();
     profileMenu.hidden = !profileMenu.hidden;
   });
@@ -440,43 +437,44 @@
     setStatus("Подсветка очищена");
   });
 
-  // ---------------- Themes ----------------
-  const notes = document.getElementById("notes");
-  const notesTitle = document.getElementById("notesTitle");
-  const notesDesc = document.getElementById("notesDesc");
-  const notesList = document.getElementById("notesList");
-  const tkAccent = document.getElementById("tkAccent");
-  const tkBg = document.getElementById("tkBg");
-  const tkPanel = document.getElementById("tkPanel");
-  const tkAccentHex = document.getElementById("tkAccentHex");
-  const tkBgHex = document.getElementById("tkBgHex");
-  const tkPanelHex = document.getElementById("tkPanelHex");
+  // ---------------- Layout variants ----------------
+  const briefTitle = document.getElementById("briefTitle");
+  const briefDesc = document.getElementById("briefDesc");
+  const briefList = document.getElementById("briefList");
+  const briefTokens = document.getElementById("briefTokens");
+  const appEl = document.getElementById("app");
 
-  function applyTheme(id) {
-    state.theme = id;
-    document.documentElement.setAttribute("data-theme", id);
-    document.querySelectorAll(".variant-btn").forEach(b => b.classList.toggle("is-active", b.dataset.theme === id));
-    // Re-apply key labels color for light theme clarity handled by CSS
-    renderNotes();
+  function applyVariant(id) {
+    state.variant = id;
+    appEl.setAttribute("data-variant", id);
+    document.querySelectorAll(".variant-btn").forEach(b =>
+      b.classList.toggle("is-active", b.dataset.variant === id));
+    renderBrief();
   }
 
-  function renderNotes() {
-    const t = THEMES[state.theme];
-    notesTitle.textContent = t.name;
-    notesDesc.textContent = t.desc;
-    notesList.innerHTML = "";
-    t.list.forEach(x => { const li = document.createElement("li"); li.textContent = x; notesList.appendChild(li); });
-    tkAccent.style.background = t.tokens.accent; tkAccentHex.textContent = t.tokens.accent;
-    tkBg.style.background = t.tokens.bg; tkBgHex.textContent = t.tokens.bg;
-    tkPanel.style.background = t.tokens.panel; tkPanelHex.textContent = t.tokens.panel;
+  function renderBrief() {
+    const v = VARIANTS[state.variant];
+    briefTitle.textContent = v.name;
+    briefDesc.textContent = v.desc;
+    briefList.innerHTML = "";
+    v.list.forEach(x => { const li = document.createElement("li"); li.textContent = x; briefList.appendChild(li); });
+    briefTokens.innerHTML = "";
+    const tokens = [
+      ["Акцент", v.tokens.accent],
+      ["Фон", v.tokens.bg],
+      ["Панель", v.tokens.panel],
+    ];
+    tokens.forEach(([label, hex]) => {
+      const el = document.createElement("span");
+      el.className = "tk";
+      el.innerHTML = '<i style="background:' + hex + '"></i>' + label + " " + hex;
+      briefTokens.appendChild(el);
+    });
   }
 
   document.querySelectorAll(".variant-btn").forEach(b => {
-    b.addEventListener("click", () => applyTheme(b.dataset.theme));
+    b.addEventListener("click", () => applyVariant(b.dataset.variant));
   });
-  document.getElementById("notesToggle").addEventListener("click", () => { notes.hidden = false; renderNotes(); });
-  document.getElementById("notesClose").addEventListener("click", () => { notes.hidden = true; });
-  notes.addEventListener("click", e => { if (e.target === notes) notes.hidden = true; });
 
   // ---------------- Seed a few painted keys for a lively first look ----------------
   function seed() {
@@ -497,7 +495,7 @@
   renderRecent();
   renderQuick();
   setColor("#6D8CFF", false);
-  applyTheme("a");
+  applyVariant("toolbar");
   seed();
   setStatus("Готово");
 })();
