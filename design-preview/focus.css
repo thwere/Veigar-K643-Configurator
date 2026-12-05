@@ -1,0 +1,302 @@
+/* ============================================================
+   Veigar K643 — Focus prototype (glass, dark, 1:1 keyboard)
+   Square window corners on purpose (Win10). Pure transform
+   animations only; light on GPU.
+   ============================================================ */
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+:root {
+  --bg: #0d0f14;
+  --glass: rgba(22, 25, 33, .62);
+  --glass-strong: rgba(26, 30, 39, .82);
+  --glass-edge: rgba(255, 255, 255, .09);
+  --glass-edge-hi: rgba(255, 255, 255, .16);
+  --text: #e8eaf0;
+  --text-2: #9aa2b2;
+  --text-3: #666e7d;
+  --surface: rgba(255, 255, 255, .05);
+  --surface-hover: rgba(255, 255, 255, .09);
+  --accent: #6d8cff;
+  --accent-2: #93a9ff;
+  --accent-fg: #0a0d18;
+  --accent-soft: rgba(109, 140, 255, .16);
+  --danger: #ff5f56;
+  --r-s: 8px;
+  --r-m: 12px;
+  --r-l: 18px;
+  --font: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  background:
+    radial-gradient(140% 120% at 50% -10%, #1a1f2b 0%, #0d0f14 55%, #080a0e 100%);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  display: grid;
+  place-items: start center;
+  padding: 28px;
+  overflow-x: hidden;
+}
+
+/* ============ Ambient background animation (behind window) ============ */
+.ambient {
+  position: fixed; inset: -20vmax; z-index: 0;
+  pointer-events: none; filter: blur(60px); opacity: .55;
+}
+.ambient .blob {
+  position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%;
+  will-change: transform;
+  mix-blend-mode: screen;
+}
+.ambient .b1 { left: 4%;  top: 8%;  background: radial-gradient(circle, rgba(109,140,255,.55), transparent 62%); animation: drift1 24s ease-in-out infinite; }
+.ambient .b2 { right: 0%; top: 34%; background: radial-gradient(circle, rgba(140,109,255,.42), transparent 62%); animation: drift2 30s ease-in-out infinite; }
+.ambient .b3 { left: 30%; bottom: -4%; background: radial-gradient(circle, rgba(70,120,255,.30), transparent 60%); animation: drift3 36s ease-in-out infinite; }
+@keyframes drift1 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(6vmax,4vmax,0) scale(1.12)} }
+@keyframes drift2 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-5vmax,6vmax,0) scale(1.08)} }
+@keyframes drift3 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(4vmax,-5vmax,0) scale(1.1)} }
+
+/* ============ App window (square corners) ============ */
+.app {
+  position: relative; z-index: 1;
+  width: 1080px; max-width: 100%;
+  height: 620px;
+  border-radius: 0;                 /* Win10: keep square */
+  overflow: hidden;
+  background: var(--bg);
+  box-shadow: 0 40px 90px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.05);
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 44px 1fr;
+  grid-template-areas: "title" "scene";
+}
+
+/* ============ Titlebar ============ */
+.titlebar {
+  grid-area: title; position: relative; z-index: 30;
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 8px 0 14px;
+  background: rgba(16, 19, 26, .55);
+  backdrop-filter: blur(18px) saturate(140%);
+  border-bottom: 1px solid var(--glass-edge);
+  user-select: none;
+}
+.tb-brand { display: flex; align-items: center; gap: 9px; }
+.app-mark { display: grid; place-items: center; width: 24px; height: 24px;
+  color: var(--accent); }
+.tb-name { font-size: 12.5px; font-weight: 700; letter-spacing: .4px; }
+.tb-name span { color: var(--text-3); font-weight: 500; }
+.tb-spacer { flex: 1; }
+
+.profile-pill {
+  display: flex; align-items: center; gap: 8px;
+  height: 30px; padding: 0 8px 0 11px; width: 168px;
+  background: var(--surface); border: 1px solid var(--glass-edge);
+  border-radius: 999px; cursor: pointer; transition: border-color .15s, background .15s;
+}
+.profile-pill:hover { border-color: var(--accent); background: var(--surface-hover); }
+.profile-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); flex: none;
+  box-shadow: 0 0 8px var(--accent-soft); }
+.profile-name { font-size: 12px; font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-caret { color: var(--text-3); font-size: 9px; }
+
+.win-controls { display: flex; gap: 2px; }
+.cap-btn { width: 34px; height: 26px; display: grid; place-items: center;
+  background: transparent; border: 0; color: var(--text-2); cursor: pointer;
+  border-radius: 6px; font-size: 12px; transition: background .13s, color .13s; }
+.cap-btn:hover { background: var(--surface-hover); color: var(--text); }
+.cap-close:hover { background: var(--danger); color: #fff; }
+
+/* Profile menu: anchored under pill, high z, NOT under the tool rail */
+.profile-menu {
+  position: absolute; top: 40px; right: 84px; width: 196px; z-index: 90;
+  background: var(--glass-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-edge-hi); border-radius: var(--r-m);
+  padding: 6px; box-shadow: 0 24px 50px -16px rgba(0,0,0,.8);
+  animation: menuIn .16s ease;
+}
+@keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.pm-item { display: flex; align-items: center; gap: 9px; padding: 8px 11px;
+  border-radius: 8px; font-size: 12px; color: var(--text); cursor: pointer; }
+.pm-item:hover { background: var(--surface-hover); }
+.pm-item.is-active { background: var(--accent-soft); }
+.pm-item .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--accent); }
+.pm-item .dot-empty { border: 1px dashed var(--text-3); background: transparent; }
+.pm-sep { height: 1px; background: var(--glass-edge); margin: 5px 8px; }
+.pm-action { color: var(--text-2); }
+
+/* ============ Scene ============ */
+.scene {
+  grid-area: scene; position: relative; min-height: 0;
+  padding: 0 296px 0 84px;   /* leave room for rail + inspector */
+  display: grid; grid-template-rows: 1fr auto; place-items: center;
+  background:
+    radial-gradient(90% 70% at 50% 44%, rgba(109,140,255,.10), transparent 62%);
+}
+
+/* ---- Keyboard stage ---- */
+.stage { position: relative; width: 100%; max-width: 720px; display: grid; place-items: center; }
+.board { position: relative; width: 100%; aspect-ratio: 599 / 222; }
+
+/* layer stack — order comes from DOM; no z-index on tint so its
+   mix-blend-mode can see the png beneath it in the same context */
+.board { position: relative; width: 100%; aspect-ratio: 599 / 222; isolation: isolate; }
+.layer { position: absolute; inset: 0; }
+.layer.png  { width: 100%; height: 100%; display: block;
+  filter: drop-shadow(0 24px 40px rgba(0,0,0,.55)); user-select: none; -webkit-user-drag: none; }
+
+/* per-key backlight: soft radial behind the png */
+.kglow {
+  position: absolute; border-radius: 5px;
+  background: radial-gradient(ellipse at center,
+    color-mix(in srgb, var(--kc) 78%, transparent) 0%,
+    color-mix(in srgb, var(--kc) 40%, transparent) 55%,
+    transparent 78%);
+  filter: blur(6px);
+  opacity: 0; transition: opacity .18s ease;
+  pointer-events: none;
+}
+.kglow.on { opacity: .95; }
+
+/* per-key cap tint above the png: makes the cap read as lit from inside */
+.ktint {
+  position: absolute; border-radius: 4px;
+  background:
+    radial-gradient(ellipse at 50% 45%,
+      color-mix(in srgb, var(--kc) 92%, #fff) 0%,
+      var(--kc) 62%,
+      transparent 100%);
+  mix-blend-mode: screen;
+  opacity: 0; transition: opacity .18s ease;
+  pointer-events: none;
+}
+.ktint.on { opacity: .72; }
+
+/* click targets */
+.hit { position: absolute; background: transparent; border: 0; padding: 0;
+  cursor: pointer; border-radius: 4px; }
+.hit:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
+
+/* ---- Caption ---- */
+.caption { display: flex; align-items: center; gap: 14px; margin-top: 18px;
+  font-size: 11px; color: var(--text-3); }
+.caption-mode { color: var(--text-2); font-weight: 600; }
+
+/* ============ Left tool rail (flush circles) ============ */
+.rail {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  z-index: 40;
+  width: 56px; padding: 0;          /* no inner padding: circle reaches edges */
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid var(--glass-edge);
+  border-radius: 28px;
+  box-shadow: 0 22px 50px -18px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06);
+  display: flex; flex-direction: column; align-items: center;
+}
+/* moving blob indicator */
+.tool-blob {
+  position: absolute; left: 0; width: 56px; height: 56px; border-radius: 50%;
+  top: 0; z-index: 0;
+  background: linear-gradient(160deg, var(--accent-2), var(--accent));
+  box-shadow: 0 8px 22px -6px var(--accent), inset 0 1px 0 rgba(255,255,255,.35);
+  will-change: transform;
+  pointer-events: none;
+}
+.tbtn {
+  position: relative; z-index: 1;
+  width: 56px; height: 56px; flex: 0 0 56px;
+  display: grid; place-items: center;
+  background: transparent; border: 0; cursor: pointer;
+  color: var(--text-2); transition: color .15s ease;
+}
+.tbtn svg { width: 20px; height: 20px; }
+.tbtn:hover { color: var(--text); }
+.tbtn.is-active { color: var(--accent-fg); }
+.tbtn.is-active:hover { color: var(--accent-fg); }
+.tsep { width: 24px; height: 1px; background: var(--glass-edge); flex: none; margin: 2px 0; }
+
+/* ============ Right inspector (glass) ============ */
+.inspector {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  z-index: 40; width: 264px; max-height: calc(100% - 32px);
+  background: var(--glass);
+  backdrop-filter: blur(24px) saturate(150%);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--r-l);
+  box-shadow: 0 26px 60px -20px rgba(0,0,0,.85), inset 0 1px 0 rgba(255,255,255,.06);
+  overflow: hidden; display: flex; flex-direction: column;
+}
+.panel-scroll { padding: 18px 18px 16px; overflow-y: auto; }
+.panel-scroll::-webkit-scrollbar { width: 7px; }
+.panel-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.12); border-radius: 7px; }
+
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
+.eyebrow { font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--text-3); }
+.panel-title { margin: 3px 0 0; font-size: 16px; font-weight: 700; letter-spacing: .4px; }
+
+.section { margin-bottom: 16px; }
+.section-label { font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.1px;
+  color: var(--text-3); font-weight: 700; margin-bottom: 9px; }
+.section-label.sub { margin-top: 15px; }
+
+/* palette */
+.sv-wrap { display: grid; grid-template-columns: 1fr 20px; gap: 10px; }
+.sv { position: relative; height: 148px; border-radius: var(--r-m); cursor: crosshair; overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+.sv-thumb { position: absolute; width: 15px; height: 15px; border-radius: 50%;
+  border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 1px 5px rgba(0,0,0,.5);
+  transform: translate(-50%,-50%); pointer-events: none; }
+.hue { -webkit-appearance: none; appearance: none; width: 20px; height: 148px; padding: 0;
+  border-radius: 999px; cursor: pointer;
+  background: linear-gradient(to bottom,#f00 0%,#ff0 17%,#0f0 33%,#0ff 50%,#00f 67%,#f0f 83%,#f00 100%);
+  writing-mode: vertical-lr; direction: rtl; }
+.hue::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 9px; border-radius: 4px;
+  background: #fff; border: 2px solid rgba(0,0,0,.4); cursor: pointer; }
+.hue::-moz-range-thumb { width: 20px; height: 9px; border-radius: 4px;
+  background: #fff; border: 2px solid rgba(0,0,0,.4); cursor: pointer; }
+
+.swatch-row { display: grid; grid-template-columns: 46px 1fr; gap: 9px; margin-top: 11px; }
+.color-preview { height: 34px; border-radius: var(--r-m); background: var(--accent);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); }
+.hex-input { height: 34px; border-radius: var(--r-m); border: 1px solid var(--glass-edge);
+  background: rgba(0,0,0,.35); color: var(--text); font: inherit; font-size: 12.5px;
+  font-weight: 600; letter-spacing: .8px; text-align: center; outline: none;
+  transition: border-color .15s, box-shadow .15s; }
+.hex-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+/* Recent colors: a clean vertical list of swatch+hex chips */
+.recent { display: flex; flex-direction: column; gap: 6px; }
+.recent-empty { font-size: 12px; color: var(--text-3); }
+.chip {
+  display: flex; align-items: center; gap: 10px;
+  height: 34px; padding: 0 10px 0 6px; border-radius: 10px;
+  background: rgba(255,255,255,.035); border: 1px solid transparent;
+  cursor: pointer; transition: background .14s, border-color .14s, transform .1s;
+}
+.chip:hover { background: rgba(255,255,255,.08); border-color: var(--glass-edge); }
+.chip:active { transform: scale(.985); }
+.chip .sw { width: 22px; height: 22px; border-radius: 7px; flex: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.18), 0 2px 6px -2px rgba(0,0,0,.6); }
+.chip .code { font-size: 12px; font-weight: 600; letter-spacing: .6px; color: var(--text); }
+.chip .name { margin-left: auto; font-size: 10.5px; color: var(--text-3); }
+
+/* actions */
+.panel-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.pbtn { height: 34px; border-radius: var(--r-m); border: 1px solid var(--glass-edge);
+  background: var(--surface); color: var(--text); font: inherit; font-size: 12px;
+  font-weight: 600; cursor: pointer; transition: background .14s, border-color .14s; }
+.pbtn:hover { background: var(--surface-hover); border-color: var(--glass-edge-hi); }
+.pbtn-block { width: 100%; }
+
+/* ============ Reduced motion ============ */
+@media (prefers-reduced-motion: reduce) {
+  .ambient .blob { animation: none; }
+  .tool-blob { transition: none !important; }
+}
