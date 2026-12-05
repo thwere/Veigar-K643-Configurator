@@ -411,7 +411,7 @@
       taper: 0.35,
       brightness: 1.3,
       parting: 0,
-      enableMouseInteraction: true,
+      enableMouseInteraction: false,
       fade: 0.22,
       opacity: 1,
       seed: 10,
