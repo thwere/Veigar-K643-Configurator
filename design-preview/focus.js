@@ -391,31 +391,30 @@
     Object.entries(map).forEach(([k, c]) => paintKey(k, c));
   }
 
-  // ---------------- Web Threads background (permanent, no intro replay) ----------------
+  // ---------------- Threads background (React Bits, permanent loop) ----------------
   function initThreads() {
     const canvas = document.getElementById("threadsCanvas");
-    if (!canvas || !window.WebThreads) return;
-    window.WebThreads.create(canvas, {
-      colors: ["#5227FF", "#FF9FFC", "#6D8CFF"],
-      coreColor: "#FFFFFF",
-      threadCount: 9,
-      spread: 0.34,
-      speed: 0.16,
-      frequency: 3.4,
-      taper: 1,
-      position: 0.5,
-      pinch: 0.5,
-      angle: -9,
-      glow: 0.05,
-      falloff: 0.65,
-      thickness: 2.2,
-      brightness: 0.72,
-      opacity: 0.85,
-      grain: 0.05,
-      mirror: true,
-      fade: 0,
-      mouseInteraction: true,
-      mouseStrength: 0.4,
+    if (!canvas || !window.Threads) return;
+    window.Threads.mount(canvas, {
+      color: "rgb(150,135,255)",
+      accentColor: "rgb(255,180,245)",
+      lineCount: 30,
+      thickness: 0.42,
+      softness: 2.1,
+      amplitude: 1.8,
+      distance: 0.7,
+      waves: 1.8,
+      speed: 0.2,
+      split: 0.04,
+      fray: 0.6,
+      angle: -10,
+      taper: 0.35,
+      brightness: 1.3,
+      parting: 0,
+      enableMouseInteraction: true,
+      fade: 0.22,
+      opacity: 1,
+      seed: 10,
     });
   }
 

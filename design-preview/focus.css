@@ -44,27 +44,28 @@ body {
   overflow-x: hidden;
 }
 
-/* ============ Web Threads background INSIDE the app scene ============
-   Rendered by web-threads.js into a WebGL2 canvas. It never replays an
-   intro — it lives on a permanent loop behind the keyboard, so the
-   glass rail/inspector actually refract moving light. */
-.threads {
-  position: absolute; inset: 0; z-index: 0;
+/* ============ Threads background INSIDE the app scene ============
+   React Bits <Threads/> port (threads.js) rendering into a WebGL2
+   canvas. No intro is ever replayed — it lives on a permanent loop
+   behind the keyboard, so the glass rail/inspector refract moving light. */
+.threads-container {
+  position: absolute; left: 0; right: 0; top: -14%; height: 128%;
+  z-index: 0;
   pointer-events: none; overflow: hidden;
-  border-radius: inherit;
-  opacity: .9;
-  /* keep the floor calm so the keyboard stays the hero */
-  mask-image: radial-gradient(120% 100% at 50% 46%, #000 30%, rgba(0,0,0,.75) 62%, transparent 100%);
-  -webkit-mask-image: radial-gradient(120% 100% at 50% 46%, #000 30%, rgba(0,0,0,.75) 62%, transparent 100%);
+  opacity: 1; color: inherit;
+  /* fade the field before it reaches the side panels so the inspector
+     and rail keep their legibility, while the keyboard floor stays lit */
+  mask-image: radial-gradient(72% 132% at 50% 52%, #000 42%, rgba(0,0,0,.72) 74%, transparent 100%);
+  -webkit-mask-image: radial-gradient(72% 132% at 50% 52%, #000 42%, rgba(0,0,0,.72) 74%, transparent 100%);
 }
 .threads-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
 /* soft darkening bed over the threads (under the keyboard) for legibility */
-.threads::after {
+.threads-container::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(58% 46% at 50% 48%, rgba(8,10,15,.55), transparent 70%),
-    linear-gradient(180deg, rgba(8,10,15,.28), transparent 34%, rgba(8,10,15,.42));
+    radial-gradient(62% 48% at 50% 46%, rgba(8,10,15,.54), transparent 76%),
+    linear-gradient(180deg, rgba(8,10,15,.5), transparent 18%, transparent 70%, rgba(8,10,15,.24));
 }
 
 /* ============ App window (square corners) ============ */
@@ -189,8 +190,13 @@ body {
 .hit:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 1px; }
 
 /* ---- Caption ---- */
-.caption { display: flex; align-items: center; gap: 14px; margin-top: 18px;
-  font-size: 11px; color: var(--text-3); }
+.caption { display: flex; align-items: center; gap: 14px; margin-top: 14px;
+  padding: 6px 12px; border-radius: 999px;
+  background: rgba(12,15,21,.52);
+  backdrop-filter: blur(10px) saturate(130%);
+  border: 1px solid rgba(255,255,255,.05);
+  font-size: 11px; color: var(--text-3);
+  text-shadow: 0 1px 8px rgba(6,8,12,.9); }
 .caption-mode { color: var(--text-2); font-weight: 600; }
 
 /* ============ Left tool rail (glass, flush circles) ============ */
