@@ -44,25 +44,28 @@ body {
   overflow-x: hidden;
 }
 
-/* ============ Ambient light INSIDE the app scene ============
-   Sits behind the keyboard, inside .scene, so it lights the glass
-   panels and the board from within the window. Fully animated. */
-.ambient {
+/* ============ Web Threads background INSIDE the app scene ============
+   Rendered by web-threads.js into a WebGL2 canvas. It never replays an
+   intro — it lives on a permanent loop behind the keyboard, so the
+   glass rail/inspector actually refract moving light. */
+.threads {
   position: absolute; inset: 0; z-index: 0;
   pointer-events: none; overflow: hidden;
   border-radius: inherit;
+  opacity: .9;
+  /* keep the floor calm so the keyboard stays the hero */
+  mask-image: radial-gradient(120% 100% at 50% 46%, #000 30%, rgba(0,0,0,.75) 62%, transparent 100%);
+  -webkit-mask-image: radial-gradient(120% 100% at 50% 46%, #000 30%, rgba(0,0,0,.75) 62%, transparent 100%);
 }
-.ambient .blob {
-  position: absolute; width: 62%; aspect-ratio: 1; border-radius: 50%;
-  will-change: transform; filter: blur(46px);
-  mix-blend-mode: screen;
+.threads-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* soft darkening bed over the threads (under the keyboard) for legibility */
+.threads::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background:
+    radial-gradient(58% 46% at 50% 48%, rgba(8,10,15,.55), transparent 70%),
+    linear-gradient(180deg, rgba(8,10,15,.28), transparent 34%, rgba(8,10,15,.42));
 }
-.ambient .b1 { left: -6%;  top: 6%;  background: radial-gradient(circle, rgba(109,140,255,.62), transparent 64%); animation: drift1 24s ease-in-out infinite; }
-.ambient .b2 { right: -8%; top: 30%; background: radial-gradient(circle, rgba(140,109,255,.50), transparent 64%); animation: drift2 30s ease-in-out infinite; }
-.ambient .b3 { left: 22%; bottom: -6%; background: radial-gradient(circle, rgba(70,120,255,.42), transparent 62%); animation: drift3 36s ease-in-out infinite; }
-@keyframes drift1 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(5%,6%,0) scale(1.14)} }
-@keyframes drift2 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(-6%,7%,0) scale(1.1)} }
-@keyframes drift3 { 0%,100%{transform:translate3d(0,0,0) scale(1)} 50%{transform:translate3d(4%,-6%,0) scale(1.12)} }
 
 /* ============ App window (square corners) ============ */
 .app {
@@ -139,7 +142,7 @@ body {
   grid-area: scene; position: relative; min-height: 0;
   padding: 0 296px 0 84px;   /* leave room for rail + inspector */
   display: grid; grid-template-rows: 1fr auto; place-items: center;
-  isolation: isolate;        /* ambient blobs blend inside this context */
+  isolation: isolate;        /* threads + glass blend inside this context */
   background: radial-gradient(90% 70% at 50% 44%, rgba(20,24,34,.35), transparent 70%);
 }
 
@@ -352,7 +355,6 @@ body {
 
 /* ============ Reduced motion ============ */
 @media (prefers-reduced-motion: reduce) {
-  .ambient .blob { animation: none; }
   .rail::after { transition: none !important; }
   .rail.is-moving::after { animation: none; }
 }

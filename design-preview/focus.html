@@ -51,11 +51,10 @@
   <!-- Scene -->
   <section class="scene">
 
-    <!-- Animated ambient light — inside the scene, behind the keyboard -->
-    <div class="ambient" aria-hidden="true">
-      <span class="blob b1"></span>
-      <span class="blob b2"></span>
-      <span class="blob b3"></span>
+    <!-- Web Threads: permanently animated WebGL background inside the scene,
+         behind the keyboard, so the glass chrome refracts it. -->
+    <div class="threads" aria-hidden="true">
+      <canvas class="threads-canvas" id="threadsCanvas"></canvas>
     </div>
 
     <!-- Keyboard: glow behind png, tint above png, transparent hits on top -->
@@ -136,6 +135,7 @@
 </div>
 
 <script src="keys.js"></script>
+<script src="web-threads.js"></script>
 <script src="focus.js"></script>
 </body>
 </html>

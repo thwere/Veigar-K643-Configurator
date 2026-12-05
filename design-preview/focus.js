@@ -391,9 +391,38 @@
     Object.entries(map).forEach(([k, c]) => paintKey(k, c));
   }
 
+  // ---------------- Web Threads background (permanent, no intro replay) ----------------
+  function initThreads() {
+    const canvas = document.getElementById("threadsCanvas");
+    if (!canvas || !window.WebThreads) return;
+    window.WebThreads.create(canvas, {
+      colors: ["#5227FF", "#FF9FFC", "#6D8CFF"],
+      coreColor: "#FFFFFF",
+      threadCount: 6,
+      spread: 0.3,
+      speed: 0.16,
+      frequency: 3.4,
+      taper: 1,
+      position: 0.5,
+      pinch: 0.5,
+      angle: -6,
+      glow: 0.05,
+      falloff: 0.65,
+      thickness: 2.2,
+      brightness: 0.62,
+      opacity: 0.85,
+      grain: 0.05,
+      mirror: true,
+      fade: 0,
+      mouseInteraction: true,
+      mouseStrength: 0.4,
+    });
+  }
+
   // ---------------- Init ----------------
   buildKeyboard();
   renderRecent();
+  initThreads();
   setColor("#6D8CFF", false);
   selectTool("brush", false);
   seed();
