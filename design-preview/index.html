@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Veigar K643 — Design Preview</title>
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============ ДЕМО-ПАНЕЛЬ (не часть дизайна приложения) ============ -->
+<header class="review-bar">
+  <div class="review-brand">
+    <span class="review-dot"></span>
+    <strong>Design Review</strong>
+    <span class="review-sub">Veigar K643 Configurator · демо-макет</span>
+  </div>
+  <div class="review-variants" role="tablist">
+    <button class="variant-btn is-active" data-theme="a" role="tab">A · Obsidian</button>
+    <button class="variant-btn" data-theme="b" role="tab">B · Crimson</button>
+    <button class="variant-btn" data-theme="c" role="tab">C · Studio</button>
+    <button class="variant-btn" data-theme="d" role="tab">D · Porcelain</button>
+  </div>
+  <button class="review-notes-btn" id="notesToggle">О дизайне</button>
+</header>
+
+<!-- ============ МАКЕТ ПРИЛОЖЕНИЯ ============ -->
+<main class="stage">
+  <div class="app" id="app">
+
+    <!-- Title bar -->
+    <div class="titlebar">
+      <div class="tb-left">
+        <div class="app-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18">
+            <rect x="3" y="6" width="18" height="12" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+            <rect x="6" y="9" width="3" height="3" rx=".7" fill="currentColor" opacity=".55"/>
+            <rect x="10.5" y="9" width="3" height="3" rx=".7" fill="currentColor" opacity=".55"/>
+            <rect x="15" y="9" width="3" height="3" rx=".7" fill="var(--accent)"/>
+            <rect x="6" y="13.5" width="12" height="1.6" rx=".8" fill="currentColor" opacity=".4"/>
+          </svg>
+        </div>
+      </div>
+      <div class="tb-title">Veigar K643 Configurator</div>
+      <div class="tb-right">
+        <button class="cap-btn" title="Свернуть"><span>—</span></button>
+        <button class="cap-btn cap-close" title="Закрыть"><span>✕</span></button>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="tools">
+        <button class="tbtn is-active" data-tool="brush" title="Кисть (B)">
+          <svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 3-1.2 3.4-2.6.3-1.1 1-2 2.1-2.3l6.8-6.8-2.6-2.6-6.8 6.8c-.3 1.1-1.2 1.8-2.3 2.1C3.2 15 2 15.5 2 18c0 1 .8 2 2 2z" fill="currentColor"/></svg>
+        </button>
+        <button class="tbtn" data-tool="fill" title="Заливка (G)">
+          <svg viewBox="0 0 24 24"><path d="M5 3l7 7-6 6-4-4z" fill="currentColor" opacity=".85"/><path d="M14 12c2 0 4 2.2 4 4.2A2.1 2.1 0 0 1 16 18a2.1 2.1 0 0 1-2-1.8c0-2 2-4.2 2-4.2z" fill="currentColor"/></svg>
+        </button>
+        <button class="tbtn" data-tool="select" title="Выделение (V)">
+          <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.4L10 21z" fill="currentColor"/></svg>
+        </button>
+        <button class="tbtn" data-tool="eraser" title="Ластик (E)">
+          <svg viewBox="0 0 24 24"><path d="M15 4l5 5-8 8H7l-2-2z" fill="currentColor"/><rect x="3" y="18" width="14" height="2" rx="1" fill="currentColor" opacity=".5"/></svg>
+        </button>
+        <button class="tbtn" data-tool="eyedropper" title="Пипетка">
+          <svg viewBox="0 0 24 24"><path d="M17 3a2.5 2.5 0 0 1 3.5 3.5l-2 2 1 1-2 2-1-1-6.2 6.2L6 19l-3 1 1-3 1.7-4.3L11.9 6l-1-1 2-2 1 1z" fill="currentColor"/></svg>
+        </button>
+        <span class="tool-sep"></span>
+        <button class="tbtn" data-tool="physical" title="Физический ввод">
+          <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 10h2M10 10h2M14 10h2M6 14h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+
+      <div class="toolbar-right">
+        <div class="profile-pill" id="profilePill">
+          <span class="profile-dot" id="profileDot"></span>
+          <span class="profile-name" id="profileName">Основной</span>
+          <span class="profile-caret">▾</span>
+          <button class="profile-more" title="Профили">⋯</button>
+        </div>
+        <div class="profile-menu" id="profileMenu" hidden>
+          <div class="pm-item is-active" data-name="Основной"><span class="dot" style="background:var(--accent)"></span>Основной</div>
+          <div class="pm-item" data-name="Ночной"><span class="dot" style="background:#8b7bff"></span>Ночной</div>
+          <div class="pm-item" data-name="Игры"><span class="dot" style="background:#e85d5d"></span>Игры</div>
+          <div class="pm-sep"></div>
+          <div class="pm-item pm-action" data-action="new"><span class="dot dot-empty"></span>Новый профиль…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="content">
+      <div class="board-wrap">
+        <div class="board" id="board" aria-label="Раскладка клавиатуры"></div>
+        <div class="board-caption">
+          <span class="bc-mode" id="modeLabel">Режим: Кисть</span>
+          <span class="bc-hint">Клик или протяжка по клавишам — закрасить</span>
+        </div>
+      </div>
+
+      <!-- Tools panel -->
+      <aside class="panel" id="panel">
+        <div class="panel-scroll">
+          <div class="panel-head">
+            <div>
+              <div class="eyebrow">Инструмент</div>
+              <h2 class="panel-title" id="toolTitle">КИСТЬ</h2>
+            </div>
+            <button class="panel-collapse" id="panelToggle" title="Свернуть панель">›</button>
+          </div>
+
+          <div class="section">
+            <div class="section-label" id="colorSectionLabel">ЦВЕТ КИСТИ</div>
+            <div class="sv-wrap">
+              <div class="sv" id="sv"><div class="sv-thumb" id="svThumb"></div></div>
+              <input type="range" class="hue" id="hue" min="0" max="360" value="220" aria-label="Оттенок" />
+            </div>
+            <div class="swatch-row">
+              <div class="color-preview" id="colorPreview"></div>
+              <input class="hex-input" id="hexInput" value="#6D8CFF" spellcheck="false" aria-label="HEX цвет" />
+            </div>
+            <div class="section-label sub">ПОСЛЕДНИЕ ЦВЕТА</div>
+            <div class="recent" id="recent"></div>
+            <div class="section-label sub">БЫСТРЫЕ СВОТЧИ</div>
+            <div class="quick" id="quick"></div>
+          </div>
+
+          <div class="section">
+            <div class="panel-actions">
+              <button class="pbtn" id="undoBtn">↶ Отменить</button>
+              <button class="pbtn" id="redoBtn">↷ Повторить</button>
+            </div>
+            <button class="pbtn pbtn-block" id="clearBtn">Очистить подсветку</button>
+          </div>
+
+          <div class="section">
+            <div class="section-label">ГРУППЫ КЛАВИШ</div>
+            <div class="group-card">
+              <div class="group-row"><span class="grip">⠿</span><span class="gdot" style="background:#6D8CFF"></span>Основная подсветка</div>
+              <div class="group-row"><span class="grip">⠿</span><span class="gdot" style="background:#B36DE8"></span>Numpad</div>
+            </div>
+            <button class="pbtn pbtn-block ghost">+ Новая группа</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Status bar -->
+    <div class="statusbar">
+      <span class="status" id="status">Готово</span>
+      <span class="shortcuts" id="shortcuts">B Кисть · G Заливка · V Выделение · E Ластик · Ctrl+Z Отменить · Ctrl+Y Повторить · Esc Снять выделение</span>
+    </div>
+
+    <!-- Design notes overlay -->
+    <div class="notes" id="notes" hidden>
+      <div class="notes-inner">
+        <div class="notes-head">
+          <h3 id="notesTitle">A · Obsidian</h3>
+          <button class="notes-close" id="notesClose">✕</button>
+        </div>
+        <p class="notes-desc" id="notesDesc"></p>
+        <div class="notes-tokens">
+          <div class="token"><span class="tk" id="tkAccent"></span><small id="tkAccentHex">Accent</small></div>
+          <div class="token"><span class="tk" id="tkBg"></span><small id="tkBgHex">Фон</small></div>
+          <div class="token"><span class="tk" id="tkPanel"></span><small id="tkPanelHex">Панель</small></div>
+        </div>
+        <ul class="notes-list" id="notesList"></ul>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="keys.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
