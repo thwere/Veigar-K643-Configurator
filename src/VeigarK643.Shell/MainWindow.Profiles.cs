@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -18,6 +18,7 @@ using Microsoft.Win32;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
+using VeigarK643.Shell.Presentation;
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window
@@ -38,14 +39,14 @@ public partial class MainWindow : Window
                 Grid row = new() { Height=40, Margin=new Thickness(0,2,0,2), Tag=profileOrderName };
                 Button choose = new()
                 {
-                    Background=active ? BrushFrom("#FF3A414F") : Brushes.Transparent, BorderThickness=new Thickness(0),
+                    Background=active ? BrushFrom(AppTheme.Colors.ListActive) : Brushes.Transparent, BorderThickness=new Thickness(0),
                     HorizontalContentAlignment=HorizontalAlignment.Left, Padding=new Thickness(28,0,42,0),
                     Cursor=Cursors.Hand, Template=RoundedToolbarButtonTemplate(18),
                     HorizontalAlignment=HorizontalAlignment.Stretch
                 };
                 StackPanel label = new() { Orientation=Orientation.Horizontal, VerticalAlignment=VerticalAlignment.Center };
                 label.Children.Add(new Ellipse { Width=10, Height=10, Fill=BrushFrom(data.ColorHex), Margin=new Thickness(0,0,9,0) });
-                label.Children.Add(new TextBlock { Text=data.Name, Foreground=BrushFrom("#FFE3E5EA"), VerticalAlignment=VerticalAlignment.Center });
+                label.Children.Add(new TextBlock { Text=data.Name, Foreground=BrushFrom(AppTheme.Colors.TextPrimary), VerticalAlignment=VerticalAlignment.Center });
                 choose.Content=label;
                 choose.Click += (_,_) =>
                 {
@@ -55,12 +56,12 @@ public partial class MainWindow : Window
                     _profilesPopup = null;
                 };
                 row.Children.Add(choose);
-                TextBlock dragHandle = new() { Text="⠿", FontFamily=new FontFamily("Segoe UI Symbol"), FontSize=17, Foreground=BrushFrom("#FF818A99"), Background=Brushes.Transparent, Width=20, TextAlignment=TextAlignment.Center, VerticalAlignment=VerticalAlignment.Center, HorizontalAlignment=HorizontalAlignment.Left, Margin=new Thickness(5,0,0,0), Cursor=Cursors.SizeAll, ToolTip="Перетащить для изменения порядка запуска" };
+                TextBlock dragHandle = new() { Text="⠿", FontFamily=new FontFamily(AppTheme.Fonts.Symbols), FontSize=17, Foreground=BrushFrom(AppTheme.Colors.DragHandle), Background=Brushes.Transparent, Width=20, TextAlignment=TextAlignment.Center, VerticalAlignment=VerticalAlignment.Center, HorizontalAlignment=HorizontalAlignment.Left, Margin=new Thickness(5,0,0,0), Cursor=Cursors.SizeAll, ToolTip="Перетащить для изменения порядка запуска" };
                 Panel.SetZIndex(dragHandle,3); row.Children.Add(dragHandle);
                 AttachProfileDragDrop(body,row,dragHandle);
                 Button more = new()
                 {
-                    Content="⋯", Foreground=BrushFrom("#FFB8BEC9"), Background=Brushes.Transparent,
+                    Content="⋯", Foreground=BrushFrom(AppTheme.Colors.IconMuted), Background=Brushes.Transparent,
                     BorderThickness=new Thickness(0), Template=RoundedToolbarButtonTemplate(14),
                     Cursor=Cursors.Hand, Width=28, Height=28, HorizontalAlignment=HorizontalAlignment.Right,
                     VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(0,0,6,0)
@@ -75,7 +76,7 @@ public partial class MainWindow : Window
                     int count=Directory.GetFiles(_profilesDirectory,"*.json").Length;
                     if(count<=1){ToolStatusText.Text="Последний профиль удалить нельзя.";return;}
                     _profilesPopup!.IsOpen=false;_profilesPopup=null;
-                    ShowModal("ПОДТВЕРДИТЕ УДАЛЕНИЕ",new TextBlock{Text=$"Удалить профиль «{data.Name}»? Это действие нельзя отменить.",Foreground=BrushFrom("#FFE3E5EA"),TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center},
+                    ShowModal("ПОДТВЕРДИТЕ УДАЛЕНИЕ",new TextBlock{Text=$"Удалить профиль «{data.Name}»? Это действие нельзя отменить.",Foreground=BrushFrom(AppTheme.Colors.TextPrimary),TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center},
                         ("Удалить",()=>{if(active){string? next=GetOrderedProfileFiles().FirstOrDefault(path=>!string.Equals(IOPath.GetFullPath(path),IOPath.GetFullPath(file),StringComparison.OrdinalIgnoreCase));if(next is not null)LoadProfile(next);}File.Delete(file);_profileOrder.RemoveAll(name=>string.Equals(name,profileOrderName,StringComparison.OrdinalIgnoreCase));SaveProfileOrder();CloseModal();ToggleProfilesFlyout();}),
                         ("Отмена",()=>{CloseModal();ToggleProfilesFlyout();}));
                 };
@@ -85,11 +86,11 @@ public partial class MainWindow : Window
             catch(Exception ex){Debug.WriteLine("Profile list: "+ex.Message);}
         }
         Button create=CreatePanelButton("＋");create.FontSize=24;create.Height=42;create.Margin=new Thickness(0,4,0,4);create.ToolTip="Создать новый профиль";create.Template=RoundedToolbarButtonTemplate(10);create.Click+=(_,_)=>{_profilesPopup!.IsOpen=false;_profilesPopup=null;ShowProfileEditor(null,null);};body.Children.Add(create);
-        body.Children.Add(new TextBlock{Text="Перетащите профиль за значок, чтобы изменить порядок. Верхний профиль загружается первым при запуске.",Foreground=BrushFrom("#FF89919F"),FontSize=9,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,7)});
-        body.Children.Add(new Border{Height=1,Background=BrushFrom("#FF414652"),Margin=new Thickness(0,8,0,8)});
+        body.Children.Add(new TextBlock{Text="Перетащите профиль за значок, чтобы изменить порядок. Верхний профиль загружается первым при запуске.",Foreground=BrushFrom(AppTheme.Colors.TextMuted),FontSize=9,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,7)});
+        body.Children.Add(new Border{Height=1,Background=BrushFrom(AppTheme.Colors.Divider),Margin=new Thickness(0,8,0,8)});
         Button import=CreatePanelButton("Импорт");import.Height=34;import.Template=RoundedToolbarButtonTemplate(10);import.Margin=new Thickness(0,0,0,2);import.Click+=(_,_)=>ImportProfileFromFile();body.Children.Add(import);
         Button export=CreatePanelButton("Экспорт");export.Height=34;export.Template=RoundedToolbarButtonTemplate(10);export.Margin=new Thickness(0,0,0,2);export.Click+=(_,_)=>ExportActiveProfile();body.Children.Add(export);
-        Border card=new(){Width=250,MaxHeight=420,Background=BrushFrom("#FF252832"),BorderThickness=new Thickness(0),CornerRadius=new CornerRadius(18),Child=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}};
+        Border card=new(){Width=250,MaxHeight=420,Background=BrushFrom(AppTheme.Colors.CardBackground),BorderThickness=new Thickness(0),CornerRadius=new CornerRadius(AppTheme.Radii.Card),Child=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}};
         _profilesPopup=new Popup{PlacementTarget=_profileButton,Placement=PlacementMode.Bottom,VerticalOffset=6,HorizontalOffset=-54,AllowsTransparency=true,PopupAnimation=PopupAnimation.Slide,StaysOpen=false,Child=card};
         _profilesPopup.Closed+=(_,_)=>_profilesPopup=null;_profilesPopup.IsOpen=true;
     }
@@ -138,11 +139,11 @@ public partial class MainWindow : Window
 
     private void ShowProfileEditor(EditorProfileData? existing,string? oldPath)
     {
-        TextBlock warning=new(){Text="Название профиля не должно превышать 30 символов.",Foreground=BrushFrom("#FFFF6666"),FontSize=10,TextAlignment=TextAlignment.Center,Visibility=Visibility.Collapsed,Margin=new Thickness(0,5,0,0)};
+        TextBlock warning=new(){Text="Название профиля не должно превышать 30 символов.",Foreground=BrushFrom(AppTheme.Colors.Danger),FontSize=10,TextAlignment=TextAlignment.Center,Visibility=Visibility.Collapsed,Margin=new Thickness(0,5,0,0)};
         TextBox name=CreatePlaceholderTextBox("Новый профиль",existing?.Name??"");name.MaxLength=30;name.TextChanged+=(_,_)=>warning.Visibility=name.Text.Length>=30?Visibility.Visible:Visibility.Collapsed;
-        _dialogColor=existing?.ColorHex??"#FF6D8CFF";StackPanel colors=BuildColorSwatches(value=>_dialogColor=value,_dialogColor);
-        StackPanel body=new();body.Children.Add(new TextBlock{Text="Название профиля",Foreground=BrushFrom("#FFB8BEC9"),Margin=new Thickness(0,0,0,5)});body.Children.Add(name);body.Children.Add(warning);
-        body.Children.Add(new TextBlock{Text="Цвет профиля",Foreground=BrushFrom("#FFB8BEC9"),Margin=new Thickness(0,12,0,5)});colors.HorizontalAlignment=HorizontalAlignment.Center;body.Children.Add(colors);
+        _dialogColor=existing?.ColorHex??AppTheme.Colors.Accent;StackPanel colors=BuildColorSwatches(value=>_dialogColor=value,_dialogColor);
+        StackPanel body=new();body.Children.Add(new TextBlock{Text="Название профиля",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,0,0,5)});body.Children.Add(name);body.Children.Add(warning);
+        body.Children.Add(new TextBlock{Text="Цвет профиля",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,12,0,5)});colors.HorizontalAlignment=HorizontalAlignment.Center;body.Children.Add(colors);
         ShowModal(existing is null ? "СОЗДАТЬ ПРОФИЛЬ" : "НАСТРОЙКА ПРОФИЛЯ", body,
             (existing is null ? "Создать" : "Сохранить", () =>
             {

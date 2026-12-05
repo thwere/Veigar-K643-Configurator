@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -18,6 +18,7 @@ using Microsoft.Win32;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
+using VeigarK643.Shell.Presentation;
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window
@@ -218,7 +219,7 @@ public partial class MainWindow : Window
             throw new InvalidDataException("Profile name is required.");
 
         data.Name = string.IsNullOrWhiteSpace(data.Name) ? IOPath.GetFileNameWithoutExtension(path) : data.Name.Trim();
-        if (!TryParseProfileColor(data.ColorHex, out _)) data.ColorHex = "#FF6D8CFF";
+        if (!TryParseProfileColor(data.ColorHex, out _)) data.ColorHex = AppTheme.Colors.Accent;
 
         Dictionary<string, string> keyColors = new(StringComparer.Ordinal);
         foreach (KeyValuePair<string, string> entry in data.KeyColors ?? new Dictionary<string, string>())
@@ -232,7 +233,7 @@ public partial class MainWindow : Window
         {
             if (group is null) continue;
             group.Name = string.IsNullOrWhiteSpace(group.Name) ? "Группа" : group.Name.Trim();
-            if (!TryParseProfileColor(group.ColorHex, out _)) group.ColorHex = "#FF6D8CFF";
+            if (!TryParseProfileColor(group.ColorHex, out _)) group.ColorHex = AppTheme.Colors.Accent;
             group.State = string.IsNullOrWhiteSpace(group.State) ? "Статичный" : group.State;
             group.Keys = (group.Keys ?? new List<string>())
                 .Where(key => !string.IsNullOrWhiteSpace(key))

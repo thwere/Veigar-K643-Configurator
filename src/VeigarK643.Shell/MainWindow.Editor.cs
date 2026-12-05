@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -18,6 +18,7 @@ using Microsoft.Win32;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 
+using VeigarK643.Shell.Presentation;
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window
@@ -55,7 +56,7 @@ public partial class MainWindow : Window
         Border glow = new()
         {
             Width = width, Height = height, Background = Brushes.Transparent,
-            CornerRadius = new CornerRadius(5), Opacity = 0, IsHitTestVisible = false
+            CornerRadius = new CornerRadius(AppTheme.Radii.Small), Opacity = 0, IsHitTestVisible = false
         };
         Canvas.SetLeft(glow, left);
         Canvas.SetTop(glow, top);
@@ -74,7 +75,7 @@ public partial class MainWindow : Window
         {
             Width = hitboxWidth, Height = hitboxHeight, Tag = keyName,
             Background = Brushes.Transparent, BorderBrush = Brushes.Transparent,
-            BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(4),
+            BorderThickness = new Thickness(0), CornerRadius = new CornerRadius(AppTheme.Radii.Micro),
             Cursor = Cursors.Hand, Focusable = false
         };
         Canvas.SetLeft(hitbox, hitboxLeft);
@@ -103,7 +104,7 @@ public partial class MainWindow : Window
         AddToolButton(tools, "\uE76D", "", EditorTool.Eyedropper);
         tools.Children.Add(new Border
         {
-            Width = 1, Height = 22, Background = BrushFrom("#FF515763"),
+            Width = 1, Height = 22, Background = BrushFrom(AppTheme.Colors.Separator),
             Margin = new Thickness(8, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center
         });
         AddToolButton(tools, "⌨", "Экспериментальный физический ввод Veigar K643", EditorTool.ExperimentalInput);
@@ -118,14 +119,14 @@ public partial class MainWindow : Window
         _profileButton = CreateToolbarButton("", "Профили", ToggleProfilesFlyout);
         _profileButton.Width = 196;
         _profileButton.Height = 34;
-        _profileButton.Background = BrushFrom("#FF2A2E38");
-        _profileButton.BorderBrush = BrushFrom("#FF515866");
+        _profileButton.Background = BrushFrom(AppTheme.Colors.Surface);
+        _profileButton.BorderBrush = BrushFrom(AppTheme.Colors.ProfileBorder);
         _profileButton.Template = RoundedToolbarButtonTemplate(17);
         Grid profileSurface = new() { Width=196, Height=34 };
         _profileButton.HorizontalContentAlignment = HorizontalAlignment.Left;
         _profileButton.Padding = new Thickness(8,0,40,0);
         profileSurface.Children.Add(_profileButton);
-        Button profileMore = new() { Content="⋯", Width=26, Height=26, Margin=new Thickness(0,0,5,0), HorizontalAlignment=HorizontalAlignment.Right, VerticalAlignment=VerticalAlignment.Center, Background=Brushes.Transparent, Foreground=BrushFrom("#FFB8BEC9"), BorderThickness=new Thickness(0), Template=RoundedToolbarButtonTemplate(13), Cursor=Cursors.Hand };
+        Button profileMore = new() { Content="⋯", Width=26, Height=26, Margin=new Thickness(0,0,5,0), HorizontalAlignment=HorizontalAlignment.Right, VerticalAlignment=VerticalAlignment.Center, Background=Brushes.Transparent, Foreground=BrushFrom(AppTheme.Colors.IconMuted), BorderThickness=new Thickness(0), Template=RoundedToolbarButtonTemplate(13), Cursor=Cursors.Hand };
         profileMore.Click += (_,_) => ToggleProfilesFlyout();
         Panel.SetZIndex(profileMore,2);
         profileSurface.Children.Add(profileMore);
@@ -142,8 +143,8 @@ public partial class MainWindow : Window
         {
             Content = new TextBlock { Text = glyph, Tag="Icon", FontFamily = IconFontFor(glyph), FontSize = 17, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
             Tag = tool, Width = 42, Height = 34, Margin = new Thickness(2,0,2,0),
-            Padding = new Thickness(0), ToolTip = tool == EditorTool.ExperimentalInput ? null : tooltip, Foreground = BrushFrom("#FFDCE0E8"),
-            Background = BrushFrom("#FF2A2E38"), BorderBrush = BrushFrom("#FF3E4350"),
+            Padding = new Thickness(0), ToolTip = tool == EditorTool.ExperimentalInput ? null : tooltip, Foreground = BrushFrom(AppTheme.Colors.IconForeground),
+            Background = BrushFrom(AppTheme.Colors.Surface), BorderBrush = BrushFrom(AppTheme.Colors.SurfaceBorder),
             BorderThickness = new Thickness(0), Template = RoundedToolbarButtonTemplate(6), Cursor = Cursors.Hand, Focusable = false
         };
         button.Click += (_, _) => SetActiveTool(tool);
@@ -151,21 +152,12 @@ public partial class MainWindow : Window
         host.Children.Add(button);
     }
 
-    private static FontFamily IconFontFor(string glyph) => glyph is "\uE70F" or "\uE75C" or "\uE76D" ? new FontFamily("Segoe MDL2 Assets") : new FontFamily("Segoe UI Symbol");
+    // Visual construction delegated to Presentation/ControlFactory.cs.
+    private static FontFamily IconFontFor(string glyph) =>
+        Presentation.ControlFactory.IconFontFor(glyph);
 
-    private static Button CreateToolbarButton(string glyph, string tooltip, Action action)
-    {
-        Button button = new()
-        {
-            Content = new TextBlock { Text = glyph, Tag="Icon", FontFamily = new FontFamily("Segoe MDL2 Assets"), FontSize = 17, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
-            Width = 42, Height = 34, Margin = new Thickness(2,0,2,0), ToolTip = null,
-            Foreground = BrushFrom("#FFDCE0E8"), Background = BrushFrom("#FF2A2E38"),
-            BorderThickness = new Thickness(0), Template = RoundedToolbarButtonTemplate(8),
-            Cursor = Cursors.Hand, Focusable = false
-        };
-        button.Click += (_, _) => action();
-        return button;
-    }
+    private static Button CreateToolbarButton(string glyph, string tooltip, Action action) =>
+        Presentation.ControlFactory.CreateToolbarButton(glyph, tooltip, action);
 
     private void BuildToolsPanel()
     {
@@ -175,16 +167,16 @@ public partial class MainWindow : Window
         scroll.Content = root;
         ToolsPanelContent.Children.Add(scroll);
         _activeToolHeading = CreateHeadingText("КИСТЬ", primary: true);
-        _activeToolHeading.Foreground = BrushFrom("#FFE3E5EA");
+        _activeToolHeading.Foreground = BrushFrom(AppTheme.Colors.TextPrimary);
         _activeToolHeading.Margin = new Thickness(0,0,0,10);
         root.Children.Add(_activeToolHeading);
         TextBlock parametersHeading = CreateHeadingText("ПАРАМЕТРЫ", primary: true);
-        parametersHeading.Foreground = BrushFrom("#FFE3E5EA");
+        parametersHeading.Foreground = BrushFrom(AppTheme.Colors.TextPrimary);
         parametersHeading.Margin = new Thickness(0,0,0,16);
         root.Children.Add(parametersHeading);
         _colorSettingsSection = new StackPanel();
         _colorToolHeading = CreateHeadingText("ЦВЕТ КИСТИ");
-        _colorToolHeading.Foreground = BrushFrom("#FF9DA4B2");
+        _colorToolHeading.Foreground = BrushFrom(AppTheme.Colors.TextSecondary);
         _colorToolHeading.Margin = new Thickness(0,0,0,8);
         _colorSettingsSection.Children.Add(_colorToolHeading);
         Grid paletteGrid=new(){Width=230,Height=178,HorizontalAlignment=HorizontalAlignment.Left};
@@ -202,18 +194,18 @@ public partial class MainWindow : Window
         _saturationSlider.ValueChanged+=(_,_)=>{UpdateHueBrush();UpdateColorFromControls();};
         Grid.SetColumn(_saturationSlider,1);paletteGrid.Children.Add(_saturationSlider);
         _colorSettingsSection.Children.Add(paletteGrid);
-        _colorPreview=new Border{Height=34,CornerRadius=new CornerRadius(5),Background=new SolidColorBrush(_currentColor),BorderThickness=new Thickness(0),Margin=new Thickness(0,10,0,0)};
+        _colorPreview=new Border{Height=34,CornerRadius=new CornerRadius(AppTheme.Radii.Small),Background=new SolidColorBrush(_currentColor),BorderThickness=new Thickness(0),Margin=new Thickness(0,10,0,0)};
         _colorSettingsSection.Children.Add(_colorPreview);
         _colorHexText=CreateRoundedTextBox("#FF0000");_colorHexText.Margin=new Thickness(0,5,0,0);_colorHexText.HorizontalContentAlignment=HorizontalAlignment.Center;_colorHexText.MaxLength=12;
         _colorHexText.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Enter){ApplyHexColorInput();e.Handled=true;}};
         _colorHexText.LostKeyboardFocus+=(_,_)=>ApplyHexColorInput();
         _colorSettingsSection.Children.Add(_colorHexText);
         TextBlock recentColorsHeading = CreateHeadingText("ПОСЛЕДНИЕ ЦВЕТА");
-        recentColorsHeading.Foreground = BrushFrom("#FF9DA4B2");
+        recentColorsHeading.Foreground = BrushFrom(AppTheme.Colors.TextSecondary);
         recentColorsHeading.Margin = new Thickness(0,12,0,5);
         _colorSettingsSection.Children.Add(recentColorsHeading);
         _recentColorsPanel=new StackPanel{Orientation=Orientation.Horizontal};_colorSettingsSection.Children.Add(_recentColorsPanel);
-        _colorHintText=new TextBlock{Text="Выберите оттенок и яркость на палитре. Насыщенность регулируется ползунком справа.",Foreground=BrushFrom("#FF9DA4B2"),FontSize=10,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,14,0,0)};
+        _colorHintText=new TextBlock{Text="Выберите оттенок и яркость на палитре. Насыщенность регулируется ползунком справа.",Foreground=BrushFrom(AppTheme.Colors.TextSecondary),FontSize=10,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,14,0,0)};
         _colorSettingsSection.Children.Add(_colorHintText);
         root.Children.Add(_colorSettingsSection);
         _groupManagerContent=new StackPanel{Visibility=Visibility.Collapsed};
@@ -235,15 +227,10 @@ public partial class MainWindow : Window
         if (_colorField.Children[0] is Rectangle hue) hue.Fill = CreateHueBrush(_saturationSlider.Value);
     }
 
-    private static Button CreatePanelButton(string text) => new()
-    {
-        Content = text, Height = 34, HorizontalContentAlignment = HorizontalAlignment.Center,
-        Foreground = BrushFrom("#FFE3E5EA"), Background = BrushFrom("#FF343945"),
-        BorderThickness = new Thickness(0), Template = RoundedToolbarButtonTemplate(9),
-        Cursor = Cursors.Hand, Focusable = false
-    };
+    private static Button CreatePanelButton(string text) =>
+        Presentation.ControlFactory.CreatePanelButton(text);
 
-    private static Brush BrushFrom(string color) => (Brush)new BrushConverter().ConvertFromString(color)!;
+    private static Brush BrushFrom(string color) => Presentation.AppTheme.Brush(color);
 
     private void SetActiveTool(EditorTool tool)
     {
@@ -265,8 +252,8 @@ public partial class MainWindow : Window
         foreach (Button button in _toolButtons)
         {
             bool active = button.Tag is EditorTool candidate && candidate == tool;
-            button.Background = BrushFrom(active ? "#FF515A6B" : "#FF2A2E38");
-            button.BorderBrush = BrushFrom(active ? "#FF818B9F" : "#FF3E4350");
+            button.Background = active ? BrushFrom(AppTheme.Colors.SurfaceActive) : BrushFrom(AppTheme.Colors.Surface);
+            button.BorderBrush = active ? BrushFrom(AppTheme.Colors.SurfaceActiveBorder) : BrushFrom(AppTheme.Colors.SurfaceBorder);
         }
         bool colorTool = tool == EditorTool.Brush || tool == EditorTool.Fill || tool == EditorTool.Eyedropper || tool == EditorTool.ExperimentalInput;
         if (_colorSettingsSection is not null) _colorSettingsSection.Visibility = colorTool ? Visibility.Visible : Visibility.Collapsed;
@@ -358,7 +345,7 @@ public partial class MainWindow : Window
             if (!_isMarquee && (Math.Abs(point.X - _dragStart.X) > 5 || Math.Abs(point.Y - _dragStart.Y) > 5))
             {
                 _isMarquee = true;
-                _marquee = new Rectangle { Stroke = BrushFrom("#FF9DB7FF"), StrokeThickness = 1, Fill = new SolidColorBrush(Color.FromArgb(35,100,145,255)), IsHitTestVisible = false };
+                _marquee = new Rectangle { Stroke = BrushFrom(AppTheme.Colors.SelectionAccent), StrokeThickness = 1, Fill = new SolidColorBrush(Color.FromArgb(35,100,145,255)), IsHitTestVisible = false };
                 SelectionOverlayCanvas.Children.Add(_marquee);
             }
             if (_isMarquee && _marquee is not null)
@@ -598,7 +585,7 @@ public partial class MainWindow : Window
         for (int i = _groups.Count - 1; i >= 0; i--)
             AddOutline(_groups[i].Keys, _groups[i].ColorHex, 1.4, 30);
         if (_selectedKeys.Count > 0)
-            AddOutline(_selectedKeys, "#FF9DB7FF", 1.6, 24);
+            AddOutline(_selectedKeys, AppTheme.Colors.SelectionAccent, 1.6, 24);
     }
 
     private EditorGroup? GetPriorityGroupForKey(string key) =>

@@ -51,8 +51,8 @@ public partial class MainWindow : Window
     private readonly string _profileOrderPath = IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VeigarConfig", "Profiles", "profiles.order");
     private readonly List<string> _profileOrder = new();
     private string _activeProfileName = "Основной";
-    private string _activeProfileColor = "#FF6D8CFF";
-    private string _dialogColor = "#FF6D8CFF";
+    private string _activeProfileColor = Presentation.AppTheme.Colors.Accent;
+    private string _dialogColor = Presentation.AppTheme.Colors.Accent;
     private IntPtr _deviceNotification = IntPtr.Zero;
     private int _reconnectAttempts;
     private bool _continueReconnectAttempts;
@@ -102,8 +102,8 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        MinimizeGlyph.FontFamily = new FontFamily("Segoe UI");
-        CloseGlyph.FontFamily = new FontFamily("Segoe UI");
+        MinimizeGlyph.FontFamily = new FontFamily(Presentation.AppTheme.Fonts.Ui);
+        CloseGlyph.FontFamily = new FontFamily(Presentation.AppTheme.Fonts.Ui);
         CreateKeyVisuals();
         BuildToolbar();
         BuildToolsPanel();
@@ -184,54 +184,16 @@ public partial class MainWindow : Window
         ApplyTextBlockPresentation(text);
     }
 
-    private static void ApplyTextBlockPresentation(TextBlock text)
-    {
-        string role = text.Tag as string ?? "Standard";
-        if (role == "Icon") return;
+    // Presentation logic now lives in Presentation/ControlFactory.cs.
+    // These thin wrappers keep every existing call site unchanged and make the
+    // split explicit: functional partials delegate, the factory owns the visuals.
+    private static void ApplyTextBlockPresentation(TextBlock text) =>
+        Presentation.ControlFactory.ApplyTextBlockPresentation(text);
 
-        if (role is "Heading" or "MainHeading")
-        {
-            // Use a native UI font and real glyph shaping. No inserted spacer
-            // characters, per-character runs, outlines or synthetic shadows.
-            text.FontFamily = new FontFamily("Segoe UI");
-            text.FontWeight = FontWeights.SemiBold;
-            text.FontStretch = FontStretches.SemiExpanded;
-            text.FontSize = role == "MainHeading" ? 15 : 14;
-            text.SnapsToDevicePixels = true;
-            return;
-        }
+    private static TextBlock CreateHeadingText(string value, bool primary = false) =>
+        Presentation.ControlFactory.CreateHeadingText(value, primary);
 
-        string family = role switch
-        {
-            "Title" => "Dungeon",
-            "Status" => "Segoe UI",
-            _ => "Colville"
-        };
-        text.FontFamily = new FontFamily(family);
-        text.FontSize = role switch { "Title" => 15, "Button" => 11, _ => 10 };
-        if (role == "Status") text.FontWeight = FontWeights.Normal;
-    }
-
-    private static TextBlock CreateHeadingText(string value, bool primary = false)
-    {
-        TextBlock text = new()
-        {
-            Text = value,
-            Tag = primary ? "MainHeading" : "Heading",
-            FontFamily = new FontFamily("Segoe UI"),
-            FontSize = primary ? 15 : 14,
-            FontWeight = FontWeights.SemiBold,
-            FontStretch = FontStretches.SemiExpanded,
-            SnapsToDevicePixels = true
-        };
-        return text;
-    }
-
-    private static void SetHeadingText(TextBlock? text, string value)
-    {
-        if (text is null) return;
-        text.Text = value;
-        ApplyTextBlockPresentation(text);
-    }
+    private static void SetHeadingText(TextBlock? text, string value) =>
+        Presentation.ControlFactory.SetHeadingText(text, value);
 
 }

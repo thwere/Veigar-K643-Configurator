@@ -122,16 +122,6 @@ public partial class MainWindow : Window
         _colorHexText.Text=$"#{_currentColor.R:X2}{_currentColor.G:X2}{_currentColor.B:X2}";ToolStatusText.Text="Введите HEX-цвет: 3 или 6 символов.";
     }
 
-    private static StackPanel BuildColorSwatches(Action<string> choose, string selected)
-    {
-        string[] palette = { "#FFE85D5D", "#FFFFA94D", "#FFFFD166", "#FF65C18C", "#FF4DB6AC", "#FF5B9BFF", "#FF9B7BFF", "#FFE879B9", "#FFB8BEC9" };
-        StackPanel row = new() { Orientation = Orientation.Horizontal };
-        foreach (string color in palette)
-        {
-            Button swatch = new() { Width = 25, Height = 25, Margin = new Thickness(0,0,7,0), Padding = new Thickness(0), Background = BrushFrom(color), BorderBrush = BrushFrom(color == selected ? "#FFFFFFFF" : "#FF4A4F5B"), BorderThickness = new Thickness(color == selected ? 2 : 1), Cursor = Cursors.Hand, ToolTip = null };
-            swatch.Click += (_, _) => { choose(color); foreach (Button item in row.Children.OfType<Button>()) item.BorderThickness = new Thickness(1); swatch.BorderThickness = new Thickness(2); };
-            row.Children.Add(swatch);
-        }
-        return row;
-    }
+    private static StackPanel BuildColorSwatches(Action<string> choose, string selected) =>
+        Presentation.ControlFactory.BuildColorSwatches(choose, selected);
 }

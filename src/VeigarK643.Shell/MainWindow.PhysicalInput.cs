@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
@@ -9,6 +9,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 
+using VeigarK643.Shell.Presentation;
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window
@@ -363,7 +364,7 @@ public partial class MainWindow : Window
             Background = Brushes.Transparent,
             BorderBrush = Brushes.Transparent,
             BorderThickness = new Thickness(1.5),
-            CornerRadius = new CornerRadius(5),
+            CornerRadius = new CornerRadius(AppTheme.Radii.Small),
             Opacity = 0,
             IsHitTestVisible = false
         };
