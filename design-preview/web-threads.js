@@ -47,10 +47,14 @@
     float r1 = fract(sin(seed) * 43758.5453);
     float r2 = fract(sin(seed * 1.7) * 24634.6345);
     float r3 = fract(sin(seed * 2.3) * 12753.1234);
+    float r4 = fract(sin(seed * 3.9) * 9137.7743);
 
     float base = uPosition + (r1 - 0.5) * uSpread * 2.0;
+    float drift = sin(t * (0.09 + r2 * 0.12) + r3 * 6.2831) * uSpread * 0.35;
+    base += drift;
+
     float edge = abs(x - 0.5) * 2.0;              // 0 center .. 1 edge
-    float amp  = (0.018 + 0.072 * uTaper) * (0.5 + edge * 1.2);
+    float amp  = (0.018 + 0.072 * uTaper) * (0.5 + edge * 1.2) * (0.55 + r4 * 0.9);
 
     float speed = 0.35 + r2 * 0.6;
     float phase = r3 * 6.2831 + t * speed;
@@ -83,12 +87,17 @@
       if (float(i) >= uThreadCount) break;
       float fi = float(i);
 
+      float seed = fi * 12.9898 + 4.1414;
+      float r1 = fract(sin(seed) * 43758.5453);
+      float r2 = fract(sin(seed * 1.7) * 24634.6345);
+
       float yy = threadY(sp.x, fi, t);
       // pointer pulls threads toward the cursor
       yy += myFac * exp(-abs(sp.x - mx) * 5.0);
 
       float d = abs(sp.y - yy);
-      float w = 0.0012 + 0.0055 * uThickness * (0.55 + 0.75 * abs(sp.x - 0.5));
+      float wt = uThickness * (0.55 + r1 * 0.85);
+      float w = 0.0012 + 0.0055 * wt * (0.55 + 0.75 * abs(sp.x - 0.5));
       float core = w / (d + w);
       core = pow(core, 3.0);
       float halo = exp(-d * (7.0 + 9.0 * (1.0 - uFalloff)));
@@ -97,7 +106,14 @@
       vec3 c = mix(uColors[int(mod(fi, 6.0))], uColors[int(mod(fi + 1.0, 6.0))], mixv);
       if (uThreadCount < 1.5) c = uColors[0];
 
+      // light pulse running along the thread
+      float pulsePos = fract(t * (0.06 + r2 * 0.09) + r1);
+      float pdist = abs(sp.x - pulsePos);
+      pdist = min(pdist, 1.0 - pdist);
+      float pulse = exp(-pdist * 22.0);
+
       acc += c * (core * 1.5 + halo * (0.22 + uGlow * 10.0));
+      acc += c * core * pulse * 1.8;
     }
 
     acc = acc / max(uThreadCount, 1.0) * uBrightness * 2.0;
