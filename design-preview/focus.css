@@ -170,10 +170,10 @@ body {
 .layer.png  { width: 100%; height: 100%; display: block;
   filter: drop-shadow(0 24px 40px rgba(0,0,0,.55)); user-select: none; -webkit-user-drag: none; }
 
-/* per-key backlight: behind the opaque png, so the light only bleeds
-   through the transparent gaps between caps — the cap itself stays
-   exactly as drawn in key.png (same as the shipping configurator). */
-/* 1:1 with MainWindow.Editor.cs::CreateRgbGlow — RadiusX/Y 0.9,
+/* per-key backlight sits BEHIND the opaque png, so light only bleeds
+   through the semi-transparent legends and gaps — the cap itself stays
+   exactly as drawn in key.png (same as the shipping configurator).
+   Gradient mirrors MainWindow.Editor.cs::CreateRgbGlow: RadiusX/Y 0.9,
    stops alpha 235 @0, 165 @.55, 0 @1. A hair of blur only smooths the
    rasterised ellipse; it must not eat the peak, or the legends go dark. */
 .kglow {
