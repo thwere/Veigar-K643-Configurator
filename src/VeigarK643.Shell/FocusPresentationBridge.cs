@@ -229,3 +229,128 @@ internal sealed class GroupEditorViewModel : ObservableViewModel
         CancelCommand = new RelayCommand(_ => cancel());
     }
 }
+
+
+internal sealed class ProfileItemViewModel
+{
+    public EditorProfileData Data { get; }
+    public string FilePath { get; }
+    public string Name => Data.Name;
+    public Brush Brush { get; }
+    public bool CanDelete { get; }
+
+    public ProfileItemViewModel(EditorProfileData data, string filePath, bool canDelete)
+    {
+        Data = data;
+        FilePath = filePath;
+        CanDelete = canDelete;
+        try { Brush = (Brush)new BrushConverter().ConvertFromString(data.ColorHex)!; }
+        catch { Brush = Brushes.DodgerBlue; }
+    }
+}
+
+internal sealed class ProfilesFlyoutViewModel : ObservableViewModel
+{
+    private string _profileCountLabel = string.Empty;
+    public ObservableCollection<ProfileItemViewModel> Profiles { get; } = new();
+    public string ProfileCountLabel { get => _profileCountLabel; set => SetProperty(ref _profileCountLabel, value); }
+    public ICommand RowMenuCommand { get; }
+    public ICommand CreateCommand { get; }
+    public ICommand ImportCommand { get; }
+    public ICommand ExportCommand { get; }
+    public ICommand EditCommand { get; }
+    public ICommand DeleteCommand { get; }
+    public ICommand CloseCommand { get; }
+
+    public ProfilesFlyoutViewModel(Action<ProfileItemViewModel> rowMenu, Action create,
+        Action import, Action export, Action<ProfileItemViewModel> edit,
+        Action<ProfileItemViewModel> delete, Action close)
+    {
+        RowMenuCommand = new RelayCommand(p => { if (p is ProfileItemViewModel item) rowMenu(item); });
+        CreateCommand = new RelayCommand(_ => create());
+        ImportCommand = new RelayCommand(_ => import());
+        ExportCommand = new RelayCommand(_ => export());
+        EditCommand = new RelayCommand(p => { if (p is ProfileItemViewModel item) edit(item); });
+        DeleteCommand = new RelayCommand(p => { if (p is ProfileItemViewModel item) delete(item); },
+            p => p is ProfileItemViewModel item && item.CanDelete);
+        CloseCommand = new RelayCommand(_ => close());
+        Profiles.CollectionChanged += (_, _) => ProfileCountLabel = Profiles.Count.ToString();
+    }
+}
+
+internal sealed class ProfileEditorViewModel : ObservableViewModel
+{
+    private string _nameText;
+    private string _nameCounter;
+    private bool _showLimitWarning;
+    public string Title { get; }
+    public string NameText
+    {
+        get => _nameText;
+        set
+        {
+            if (!SetProperty(ref _nameText, value)) return;
+            NameCounter = $"{value.Length} / 30";
+            ShowLimitWarning = value.Length >= 30;
+        }
+    }
+    public int NameMaxLength => 30;
+    public string NameCounter { get => _nameCounter; private set => SetProperty(ref _nameCounter, value); }
+    public bool ShowLimitWarning { get => _showLimitWarning; private set => SetProperty(ref _showLimitWarning, value); }
+    public string SaveText { get; }
+    public string CancelText => "Отмена";
+    public string SelectedColorHex { get; private set; }
+    public ObservableCollection<ColorSwatchItemViewModel> Swatches { get; } = new();
+    public ICommand PickSwatchCommand { get; }
+    public ICommand SaveCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    public ProfileEditorViewModel(string title, string name, string colorHex,
+        System.Collections.Generic.IEnumerable<string> palette,
+        Action<string, string> save, Action cancel)
+    {
+        Title = title;
+        _nameText = name;
+        _nameCounter = $"{name.Length} / 30";
+        _showLimitWarning = name.Length >= 30;
+        SelectedColorHex = colorHex;
+        SaveText = title == "Новый профиль" ? "Создать" : "Сохранить";
+        foreach (string color in palette)
+            Swatches.Add(new ColorSwatchItemViewModel(color, string.Equals(color, colorHex, StringComparison.OrdinalIgnoreCase)));
+        PickSwatchCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is not ColorSwatchItemViewModel selected) return;
+            foreach (ColorSwatchItemViewModel swatch in Swatches) swatch.IsSelected = ReferenceEquals(swatch, selected);
+            SelectedColorHex = selected.HexValue;
+        });
+        SaveCommand = new RelayCommand(_ =>
+        {
+            string normalized = string.IsNullOrWhiteSpace(NameText) ? "Новый профиль" : NameText.Trim();
+            save(normalized, SelectedColorHex);
+        });
+        CancelCommand = new RelayCommand(_ => cancel());
+    }
+}
+
+internal sealed class ConfirmDialogViewModel
+{
+    public string Title { get; }
+    public string Message { get; }
+    public string ConfirmText { get; }
+    public string CancelText { get; }
+    public bool IsDestructive { get; }
+    public ICommand ConfirmCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    public ConfirmDialogViewModel(string title, string message, string confirmText,
+        string cancelText, bool destructive, Action confirm, Action cancel)
+    {
+        Title = title;
+        Message = message;
+        ConfirmText = confirmText;
+        CancelText = cancelText;
+        IsDestructive = destructive;
+        ConfirmCommand = new RelayCommand(_ => confirm());
+        CancelCommand = new RelayCommand(_ => cancel());
+    }
+}
