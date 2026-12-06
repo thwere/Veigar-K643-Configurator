@@ -86,6 +86,7 @@ public partial class MainWindow : Window
     private Canvas? _keyPressOverlayCanvas;
     private Canvas? _keyHitboxCanvas;
     private ContentControl? _inspectorHost;
+    private Inspector? _inspectorView;
     private TextBlock? _toolStatusText;
     private TextBlock? _shortcutHintsText;
     private Grid? _modalOverlay;
@@ -219,7 +220,11 @@ public partial class MainWindow : Window
             ?? throw new InvalidOperationException("AppShell profile button was not found.");
 
         foreach (Button titleBarButton in FindVisualChildren<Button>(AppShellView))
-            System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(titleBarButton, true);
+        {
+            string? commandPath = BindingOperations.GetBinding(titleBarButton, Button.CommandProperty)?.Path?.Path;
+            if (commandPath is "ToggleProfileMenuCommand" or "MinimizeCommand" or "CloseCommand")
+                System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(titleBarButton, true);
+        }
 
         CreateKeyVisuals();
         BuildToolbar();

@@ -258,11 +258,11 @@ public partial class MainWindow : Window
 
         _inspectorViewModel.ColorPickerContent = paletteGrid;
         GroupsItemsControl.AllowDrop = true;
-        _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonDown += GroupsList_PreviewMouseLeftButtonDown;
-        _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonUp += GroupsList_PreviewMouseLeftButtonUp;
-        _inspectorView.GroupsItemsControlControl.PreviewMouseMove += GroupsList_PreviewMouseMove;
-        _inspectorView.GroupsItemsControlControl.DragOver += GroupsList_DragOver;
-        _inspectorView.GroupsItemsControlControl.Drop += GroupsList_Drop;
+        GroupsItemsControl.PreviewMouseLeftButtonDown += GroupsList_PreviewMouseLeftButtonDown;
+        GroupsItemsControl.PreviewMouseLeftButtonUp += GroupsList_PreviewMouseLeftButtonUp;
+        GroupsItemsControl.PreviewMouseMove += GroupsList_PreviewMouseMove;
+        GroupsItemsControl.DragOver += GroupsList_DragOver;
+        GroupsItemsControl.Drop += GroupsList_Drop;
 
         SetCurrentColor(_currentColor);
         _inspectorViewModel.SetRecentColors(_recentColors);
