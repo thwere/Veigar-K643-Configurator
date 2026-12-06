@@ -142,24 +142,18 @@ public partial class MainWindow : Window
         MenuItem delete = new() { Header = "Удалить" };
         delete.Click += (_, _) =>
         {
-            ShowModal("УДАЛИТЬ ГРУППУ?",
-                new TextBlock
-                {
-                    Text = $"Удалить группу «{item.Group.Name}»? Клавиши останутся с текущими цветами.",
-                    Foreground = BrushFrom(AppTheme.Colors.TextPrimary),
-                    TextWrapping = TextWrapping.Wrap,
-                    TextAlignment = TextAlignment.Center
-                },
-                ("Удалить", () =>
+            ShowConfirmDialog("УДАЛИТЬ ГРУППУ?",
+                $"Удалить группу «{item.Group.Name}»? Клавиши останутся с текущими цветами.",
+                "Удалить",
+                () =>
                 {
                     PushUndoSnapshot();
                     _groups.Remove(item.Group);
                     RenderSelection();
                     ScheduleProfileSave();
-                    CloseModal();
                     ShowGroupsManager();
-                }),
-                ("Отмена", CloseModal));
+                },
+                () => { });
         };
         menu.Items.Add(edit);
         menu.Items.Add(remap);

@@ -200,6 +200,7 @@ public partial class MainWindow : Window
     _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonDown += GroupsList_PreviewMouseLeftButtonDown;
     _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonUp += GroupsList_PreviewMouseLeftButtonUp;
     _inspectorView.GroupsItemsControlControl.PreviewMouseMove += GroupsList_PreviewMouseMove;
+    _inspectorView.GroupsItemsControlControl.DragOver += GroupsList_DragOver;
     _inspectorView.GroupsItemsControlControl.Drop += GroupsList_Drop;
 
     SetCurrentColor(_currentColor);

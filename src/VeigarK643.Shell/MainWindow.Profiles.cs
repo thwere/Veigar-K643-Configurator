@@ -187,7 +187,7 @@ private void ProfilesList_Drop(object sender, DragEventArgs e)
 private void ShowProfileRowMenu(ProfileItemViewModel item)
 {
     ContextMenu menu = CreateDarkContextMenu(new Button());
-    menu.PlacementTarget = _profilesFlyoutView ?? _profileButton;
+    menu.PlacementTarget = (UIElement?)_profilesFlyoutView ?? _profileButton;
     menu.Placement = PlacementMode.MousePoint;
     MenuItem configure = new()
     {

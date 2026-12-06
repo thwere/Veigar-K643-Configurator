@@ -303,7 +303,7 @@ public partial class MainWindow : Window
             RenderSelection();
             ScheduleHardwareFrame();
             UpdateProfileButton();
-            if (_groupManagerContent is not null) ShowGroupsManager();
+            ShowGroupsManager();
         }
         catch (Exception ex)
         {
