@@ -22,8 +22,10 @@
           <rect x="6" y="13.5" width="12" height="1.6" rx=".8" fill="currentColor" opacity=".4"/>
         </svg>
       </span>
-      <span class="tb-name">Veigar&nbsp;<span>K643</span></span>
     </div>
+
+    <!-- Program name: same wording/font as the real WPF titlebar -->
+    <div class="tb-title" aria-hidden="true">Veigar K643 Configurator</div>
 
     <div class="tb-spacer"></div>
 
@@ -34,8 +36,8 @@
     </div>
 
     <div class="win-controls">
-      <button class="cap-btn" title="Свернуть"><span>—</span></button>
-      <button class="cap-btn cap-close" title="Закрыть"><span>✕</span></button>
+      <button class="cap-btn"><span>—</span></button>
+      <button class="cap-btn cap-close"><span>✕</span></button>
     </div>
 
     <!-- menu lives inside titlebar so it can never fall under the rail -->
@@ -45,6 +47,8 @@
       <div class="pm-item" data-name="Игры"><span class="dot" style="background:#e85d5d"></span>Игры</div>
       <div class="pm-sep"></div>
       <div class="pm-item pm-action" data-action="new"><span class="dot dot-empty"></span>Новый профиль…</div>
+      <div class="pm-item pm-action" data-action="import"><span class="pm-ico">⇩</span>Импорт профиля…</div>
+      <div class="pm-item pm-action" data-action="export"><span class="pm-ico">⇧</span>Экспорт профиля</div>
     </div>
   </header>
 
@@ -57,12 +61,13 @@
       <canvas class="threads-canvas" id="threadsCanvas"></canvas>
     </div>
 
-    <!-- Keyboard: glow behind png, tint above png, transparent hits on top -->
+    <!-- Keyboard: opaque key.png on top of the per-key backlight.
+         No tint is painted over the caps — exactly like the real
+         configurator, the PNG stays the only thing you see. -->
     <div class="stage">
       <div class="board" id="board">
         <div class="layer glow" id="glowLayer"></div>
         <img class="layer png" id="kbImage" src="../assets/branding/key.png" alt="Veigar K643" draggable="false" />
-        <div class="layer tint" id="tintLayer"></div>
         <div class="layer hits" id="hitLayer"></div>
       </div>
       <div class="caption">
@@ -73,23 +78,23 @@
 
     <!-- Left tool rail with moving blob -->
     <nav class="rail" id="rail" aria-label="Инструменты">
-      <button class="tbtn is-active" data-tool="brush" title="Кисть (B)">
+      <button class="tbtn is-active" data-tool="brush">
         <svg viewBox="0 0 24 24"><path d="M4 20c2.5 0 3-1.2 3.4-2.6.3-1.1 1-2 2.1-2.3l6.8-6.8-2.6-2.6-6.8 6.8c-.3 1.1-1.2 1.8-2.3 2.1C3.2 15 2 15.5 2 18c0 1 .8 2 2 2z" fill="currentColor"/></svg>
       </button>
-      <button class="tbtn" data-tool="fill" title="Заливка (G)">
+      <button class="tbtn" data-tool="fill">
         <svg viewBox="0 0 24 24"><path d="M5 3l7 7-6 6-4-4z" fill="currentColor" opacity=".85"/><path d="M14 12c2 0 4 2.2 4 4.2A2.1 2.1 0 0 1 16 18a2.1 2.1 0 0 1-2-1.8c0-2 2-4.2 2-4.2z" fill="currentColor"/></svg>
       </button>
-      <button class="tbtn" data-tool="select" title="Выделение (V)">
+      <button class="tbtn" data-tool="select">
         <svg viewBox="0 0 24 24"><path d="M5 3l14 9-6 1.4L10 21z" fill="currentColor"/></svg>
       </button>
-      <button class="tbtn" data-tool="eraser" title="Ластик (E)">
+      <button class="tbtn" data-tool="eraser">
         <svg viewBox="0 0 24 24"><path d="M15 4l5 5-8 8H7l-2-2z" fill="currentColor"/><rect x="3" y="18" width="14" height="2" rx="1" fill="currentColor" opacity=".5"/></svg>
       </button>
-      <button class="tbtn" data-tool="eyedropper" title="Пипетка (I)">
+      <button class="tbtn" data-tool="eyedropper">
         <svg viewBox="0 0 24 24"><path d="M17 3a2.5 2.5 0 0 1 3.5 3.5l-2 2 1 1-2 2-1-1-6.2 6.2L6 19l-3 1 1-3 1.7-4.3L11.9 6l-1-1 2-2 1 1z" fill="currentColor"/></svg>
       </button>
       <span class="tsep"></span>
-      <button class="tbtn" data-tool="physical" title="Физический ввод">
+      <button class="tbtn" data-tool="physical">
         <svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6 10h2M10 10h2M14 10h2M6 14h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
       </button>
     </nav>
@@ -108,7 +113,10 @@
           <div class="section-label" id="colorSectionLabel">ЦВЕТ</div>
           <div class="sv-wrap">
             <div class="sv" id="sv"><div class="sv-thumb" id="svThumb"></div></div>
-            <input type="range" class="hue" id="hue" min="0" max="360" value="220" aria-label="Оттенок" />
+            <div class="hue" id="hue" role="slider" tabindex="0" aria-label="Оттенок"
+                 aria-valuemin="0" aria-valuemax="360" aria-valuenow="220">
+              <div class="hue-thumb" id="hueThumb"></div>
+            </div>
           </div>
           <div class="swatch-row">
             <div class="color-preview" id="colorPreview"></div>
@@ -122,14 +130,38 @@
         </div>
 
         <div class="section">
-          <div class="panel-actions">
-            <button class="pbtn" id="undoBtn">↶ Отменить</button>
-            <button class="pbtn" id="redoBtn">↷ Повторить</button>
+          <div class="section-label">ГРУППЫ КЛАВИШ</div>
+          <div class="group-card">
+            <div class="group-row is-active"><span class="grip">⠿</span><span class="gdot" style="background:#6D8CFF"></span>Основная подсветка</div>
+            <div class="group-row"><span class="grip">⠿</span><span class="gdot" style="background:#B36DE8"></span>Numpad</div>
+            <div class="group-row"><span class="grip">⠿</span><span class="gdot" style="background:#31C48D"></span>Функциональные</div>
           </div>
-          <button class="pbtn pbtn-block" id="clearBtn">Очистить подсветку</button>
+          <button class="pbtn pbtn-block ghost" id="newGroupBtn">+ Новая группа</button>
         </div>
       </div>
+      <div class="panel-foot">
+        <div class="panel-actions">
+          <button class="pbtn" id="undoBtn">↶ Отменить</button>
+          <button class="pbtn" id="redoBtn">↷ Повторить</button>
+        </div>
+        <button class="pbtn pbtn-block" id="clearBtn">Очистить подсветку</button>
+      </div>
     </aside>
+
+    <!-- Hotkey hints: rounded box at the bottom, left of the inspector -->
+    <div class="hints" aria-label="Горячие клавиши">
+      <div class="hints-title">Горячие клавиши</div>
+      <div class="hints-grid">
+        <span class="kbd">B</span><span class="hint-lbl">Кисть</span>
+        <span class="kbd">G</span><span class="hint-lbl">Заливка</span>
+        <span class="kbd">V</span><span class="hint-lbl">Выделение</span>
+        <span class="kbd">E</span><span class="hint-lbl">Ластик</span>
+        <span class="kbd">I</span><span class="hint-lbl">Пипетка</span>
+        <span class="kbd">Ctrl+Z</span><span class="hint-lbl">Отменить</span>
+        <span class="kbd">Ctrl+Y</span><span class="hint-lbl">Повторить</span>
+        <span class="kbd">Esc</span><span class="hint-lbl">Снять выделение</span>
+      </div>
+    </div>
 
   </section>
 </div>

@@ -21,7 +21,6 @@
   // ---------------- DOM ----------------
   const board = document.getElementById("board");
   const glowLayer = document.getElementById("glowLayer");
-  const tintLayer = document.getElementById("tintLayer");
   const hitLayer = document.getElementById("hitLayer");
   const rail = document.getElementById("rail");
   const toolTitle = document.getElementById("toolTitle");
@@ -31,6 +30,7 @@
   const sv = document.getElementById("sv");
   const svThumb = document.getElementById("svThumb");
   const hue = document.getElementById("hue");
+  const hueThumb = document.getElementById("hueThumb");
   const colorPreview = document.getElementById("colorPreview");
   const hexInput = document.getElementById("hexInput");
   const recentEl = document.getElementById("recent");
@@ -40,39 +40,29 @@
   const profileDot = document.getElementById("profileDot");
 
   // ---------------- Build keyboard layers ----------------
-  const keyEls = new Map(); // key -> { glow, tint, hit }
+  const keyEls = new Map(); // key -> { glow, hit }
 
   function buildKeyboard() {
     const frag = { glow: document.createDocumentFragment(),
-                   tint: document.createDocumentFragment(),
                    hit: document.createDocumentFragment() };
 
     window.VK_KEYS.forEach(def => {
-      const pct = (v, total) => (v / total * 100) + "%";
-
       const glow = document.createElement("div");
       glow.className = "kglow";
       position(glow, def);
       frag.glow.appendChild(glow);
 
-      const tint = document.createElement("div");
-      tint.className = "ktint";
-      position(tint, def);
-      frag.tint.appendChild(tint);
-
       const hit = document.createElement("button");
       hit.type = "button";
       hit.className = "hit";
       hit.dataset.key = def.k;
-      hit.title = def.k;
       position(hit, def);
       frag.hit.appendChild(hit);
 
-      keyEls.set(def.k, { glow, tint, hit });
+      keyEls.set(def.k, { glow, hit });
     });
 
     glowLayer.appendChild(frag.glow);
-    tintLayer.appendChild(frag.tint);
     hitLayer.appendChild(frag.hit);
   }
 
@@ -84,19 +74,18 @@
   }
 
   // ---------------- Painting visuals ----------------
+  // Only the backlight behind the opaque png changes; the caps themselves
+  // are never recoloured (key.png is the single source of truth).
   function paintKey(key, color) {
     const els = keyEls.get(key);
     if (!els) return;
     if (color) {
       state.painted.set(key, color);
       els.glow.style.setProperty("--kc", color);
-      els.tint.style.setProperty("--kc", color);
       els.glow.classList.add("on");
-      els.tint.classList.add("on");
     } else {
       state.painted.delete(key);
       els.glow.classList.remove("on");
-      els.tint.classList.remove("on");
     }
   }
 
@@ -262,6 +251,7 @@
   }
 
   let svState = { s: 0.6, v: 1 };
+  let hueState = 220; // 0..360, 0 = top of the bar
 
   function renderSV(h) {
     sv.style.background =
@@ -269,12 +259,14 @@
       "linear-gradient(to right, #fff, hsl(" + h + ",100%,50%))";
   }
   function commitColor() {
-    const { r, g, b } = hsvToRgb(Number(hue.value), svState.s, svState.v);
+    const { r, g, b } = hsvToRgb(hueState, svState.s, svState.v);
     const hex = rgbToHex(r, g, b);
     state.color = hex;
     svThumb.style.left = (svState.s * 100) + "%";
     svThumb.style.top = ((1 - svState.v) * 100) + "%";
     svThumb.style.background = hex;
+    hueThumb.style.top = (hueState / 360 * 100) + "%";
+    hue.setAttribute("aria-valuenow", String(Math.round(hueState)));
     colorPreview.style.background = hex;
     hexInput.value = hex;
   }
@@ -283,7 +275,7 @@
     if (!/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(hex)) return;
     const { r, g, b } = hexToRgb(hex);
     const { h, s, v } = rgbToHsv(r, g, b);
-    hue.value = h;
+    hueState = h;
     svState = { s, v };
     renderSV(h);
     commitColor();
@@ -300,11 +292,37 @@
   sv.addEventListener("pointerdown", e => { svDragging = true; sv.setPointerCapture(e.pointerId); updateFromSV(e); });
   sv.addEventListener("pointermove", e => { if (svDragging) updateFromSV(e); });
   sv.addEventListener("pointerup", () => { svDragging = false; addRecent(state.color); });
-  hue.addEventListener("input", () => { renderSV(Number(hue.value)); commitColor(); });
+
+  // Custom hue bar: top = 0°, bottom = 360°. The thumb position and the
+  // gradient under it are driven from the same value, so they never drift.
+  let hueDragging = false;
+  function updateFromHue(e) {
+    const rect = hue.getBoundingClientRect();
+    hueState = clamp((e.clientY - rect.top) / rect.height, 0, 1) * 360;
+    renderSV(hueState);
+    commitColor();
+  }
+  hue.addEventListener("pointerdown", e => { hueDragging = true; hue.setPointerCapture(e.pointerId); updateFromHue(e); });
+  hue.addEventListener("pointermove", e => { if (hueDragging) updateFromHue(e); });
+  hue.addEventListener("pointerup", () => { hueDragging = false; addRecent(state.color); });
+  hue.addEventListener("keydown", e => {
+    const step = e.shiftKey ? 15 : 3;
+    let next = hueState;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") next += step;
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") next -= step;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = 360;
+    else return;
+    e.preventDefault();
+    hueState = ((next % 360) + 360) % 360;
+    renderSV(hueState);
+    commitColor();
+  });
+
   hexInput.addEventListener("change", () => setColor(hexInput.value.trim(), true));
   hexInput.addEventListener("keydown", e => { if (e.key === "Enter") { setColor(hexInput.value.trim(), true); hexInput.blur(); } });
 
-  // ---------------- Recent colors (nice chips) ----------------
+  // ---------------- Recent colors (vertical swatch + hex chips) ----------------
   function addRecent(hex) {
     hex = hex.toUpperCase();
     state.recent = [hex, ...state.recent.filter(c => c.toUpperCase() !== hex)].slice(0, 6);
@@ -319,31 +337,15 @@
     }
     state.recent.forEach(hex => {
       const chip = document.createElement("button");
-      chip.type = "button"; chip.className = "chip"; chip.title = "Применить " + hex;
+      chip.type = "button"; chip.className = "chip";
       const sw = document.createElement("span");
       sw.className = "sw"; sw.style.background = hex;
       const code = document.createElement("span");
       code.className = "code"; code.textContent = hex;
-      const name = document.createElement("span");
-      name.className = "name"; name.textContent = colorName(hex);
-      chip.append(sw, code, name);
+      chip.append(sw, code);
       chip.addEventListener("click", () => setColor(hex));
       recentEl.appendChild(chip);
     });
-  }
-  function colorName(hex) {
-    // tiny human label helper
-    const { r, g, b } = hexToRgb(hex);
-    const { h, s, v } = rgbToHsv(r, g, b);
-    if (s < 0.12) return v > 0.75 ? "белый" : v < 0.25 ? "чёрный" : "серый";
-    if (h < 15 || h >= 345) return "красный";
-    if (h < 45) return "оранжевый";
-    if (h < 70) return "жёлтый";
-    if (h < 160) return "зелёный";
-    if (h < 200) return "бирюзовый";
-    if (h < 250) return "синий";
-    if (h < 290) return "фиолетовый";
-    return "розовый";
   }
 
   // ---------------- Profile menu (above everything) ----------------
@@ -364,6 +366,12 @@
   });
   profileMenu.querySelector('.pm-action[data-action="new"]').addEventListener("click", () => {
     profileMenu.hidden = true; setStatus("Создание профиля (демо)");
+  });
+  profileMenu.querySelector('.pm-action[data-action="import"]').addEventListener("click", () => {
+    profileMenu.hidden = true; setStatus("Импорт профиля из файла (демо)");
+  });
+  profileMenu.querySelector('.pm-action[data-action="export"]').addEventListener("click", () => {
+    profileMenu.hidden = true; setStatus("Экспорт профиля «" + profileName.textContent + "» (демо)");
   });
 
   // ---------------- Status / actions ----------------
