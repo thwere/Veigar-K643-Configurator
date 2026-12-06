@@ -42,13 +42,34 @@
 
     <!-- menu lives inside titlebar so it can never fall under the rail -->
     <div class="profile-menu" id="profileMenu" hidden>
-      <div class="pm-item is-active" data-name="Основной"><span class="dot"></span>Основной</div>
-      <div class="pm-item" data-name="Ночной"><span class="dot" style="background:#8b7bff"></span>Ночной</div>
-      <div class="pm-item" data-name="Игры"><span class="dot" style="background:#e85d5d"></span>Игры</div>
+      <div class="pm-profile is-active" data-name="Основной">
+        <span class="pm-grip" aria-hidden="true">⠿</span>
+        <span class="dot"></span>
+        <span class="pm-name">Основной</span>
+        <button class="pm-more" type="button" aria-label="Действия с профилем" aria-haspopup="menu">⋯</button>
+      </div>
+      <div class="pm-profile" data-name="Ночной">
+        <span class="pm-grip" aria-hidden="true">⠿</span>
+        <span class="dot" style="background:#8b7bff"></span>
+        <span class="pm-name">Ночной</span>
+        <button class="pm-more" type="button" aria-label="Действия с профилем" aria-haspopup="menu">⋯</button>
+      </div>
+      <div class="pm-profile" data-name="Игры">
+        <span class="pm-grip" aria-hidden="true">⠿</span>
+        <span class="dot" style="background:#e85d5d"></span>
+        <span class="pm-name">Игры</span>
+        <button class="pm-more" type="button" aria-label="Действия с профилем" aria-haspopup="menu">⋯</button>
+      </div>
       <div class="pm-sep"></div>
       <div class="pm-item pm-action" data-action="new"><span class="dot dot-empty"></span>Новый профиль…</div>
       <div class="pm-item pm-action" data-action="import"><span class="pm-ico">⇩</span>Импорт профиля…</div>
       <div class="pm-item pm-action" data-action="export"><span class="pm-ico">⇧</span>Экспорт профиля</div>
+
+      <!-- per-profile actions, opened by the ⋯ button (same as the app) -->
+      <div class="pm-ctx" id="pmCtx" role="menu" hidden>
+        <div class="pm-ctx-item" role="menuitem" data-act="edit">Настроить</div>
+        <div class="pm-ctx-item is-danger" role="menuitem" data-act="delete">Удалить</div>
+      </div>
     </div>
   </header>
 
@@ -148,18 +169,18 @@
       </div>
     </aside>
 
-    <!-- Hotkey hints: rounded box at the bottom, left of the inspector -->
+    <!-- Hotkey hints: low single-row strip, left of the inspector -->
     <div class="hints" aria-label="Горячие клавиши">
       <div class="hints-title">Горячие клавиши</div>
       <div class="hints-grid">
-        <span class="kbd">B</span><span class="hint-lbl">Кисть</span>
-        <span class="kbd">G</span><span class="hint-lbl">Заливка</span>
-        <span class="kbd">V</span><span class="hint-lbl">Выделение</span>
-        <span class="kbd">E</span><span class="hint-lbl">Ластик</span>
-        <span class="kbd">I</span><span class="hint-lbl">Пипетка</span>
-        <span class="kbd">Ctrl+Z</span><span class="hint-lbl">Отменить</span>
-        <span class="kbd">Ctrl+Y</span><span class="hint-lbl">Повторить</span>
-        <span class="kbd">Esc</span><span class="hint-lbl">Снять выделение</span>
+        <span class="hint"><span class="kbd">B</span><span class="hint-lbl">Кисть</span></span>
+        <span class="hint"><span class="kbd">G</span><span class="hint-lbl">Заливка</span></span>
+        <span class="hint"><span class="kbd">V</span><span class="hint-lbl">Выделение</span></span>
+        <span class="hint"><span class="kbd">E</span><span class="hint-lbl">Ластик</span></span>
+        <span class="hint"><span class="kbd">I</span><span class="hint-lbl">Пипетка</span></span>
+        <span class="hint"><span class="kbd">Ctrl+Z</span><span class="hint-lbl">Отменить</span></span>
+        <span class="hint"><span class="kbd">Ctrl+Y</span><span class="hint-lbl">Повторить</span></span>
+        <span class="hint"><span class="kbd">Esc</span><span class="hint-lbl">Снять выделение</span></span>
       </div>
     </div>
 

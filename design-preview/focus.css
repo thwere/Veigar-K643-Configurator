@@ -8,8 +8,8 @@
 [hidden] { display: none !important; }
 
 :root {
-  --bg: #0d0f14;
-  --glass: rgba(22, 25, 33, .62);
+  --bg: #0a0c10;
+  --glass: rgba(20, 23, 30, .62);
   /* profile flyout: muddy, near-opaque so names never blend with the scene */
   --glass-strong: rgba(26, 29, 37, .97);
   --glass-edge: rgba(255, 255, 255, .09);
@@ -35,7 +35,7 @@ body {
   margin: 0;
   font-family: var(--font);
   background:
-    radial-gradient(140% 120% at 50% -10%, #1a1f2b 0%, #0d0f14 55%, #080a0e 100%);
+    radial-gradient(140% 120% at 50% -10%, #141821 0%, #0a0c10 55%, #06080b 100%);
   color: var(--text);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
@@ -53,7 +53,7 @@ body {
   position: absolute; left: 0; right: 0; top: -14%; height: 128%;
   z-index: 0;
   pointer-events: none; overflow: hidden;
-  opacity: 1; color: inherit;
+  opacity: .42; color: inherit;    /* dim, so painting stays the focus */
   /* fade the field before it reaches the side panels so the inspector
      and rail keep their legibility, while the keyboard floor stays lit */
   mask-image: radial-gradient(72% 132% at 50% 52%, #000 42%, rgba(0,0,0,.72) 74%, transparent 100%);
@@ -65,8 +65,8 @@ body {
 .threads-container::after {
   content: ""; position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(62% 48% at 50% 46%, rgba(8,10,15,.54), transparent 76%),
-    linear-gradient(180deg, rgba(8,10,15,.5), transparent 18%, transparent 70%, rgba(8,10,15,.24));
+    radial-gradient(62% 48% at 50% 46%, rgba(6,8,11,.72), transparent 80%),
+    linear-gradient(180deg, rgba(6,8,11,.66), transparent 22%, transparent 66%, rgba(6,8,11,.4));
 }
 
 /* ============ App window (square corners) ============ */
@@ -140,16 +140,38 @@ body {
   animation: menuIn .16s ease;
 }
 @keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
-.pm-item { display: flex; align-items: center; gap: 9px; padding: 8px 11px;
-  border-radius: 8px; font-size: 12px; color: var(--text); cursor: pointer; }
-.pm-item:hover { background: var(--surface-hover); }
-.pm-item.is-active { background: var(--accent-soft); }
-.pm-item .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--accent); }
+.pm-profile, .pm-item { display: flex; align-items: center; gap: 9px; padding: 8px 8px 8px 6px;
+  border-radius: 8px; font-size: 12px; color: var(--text); cursor: pointer; position: relative; }
+.pm-profile:hover, .pm-item:hover { background: var(--surface-hover); }
+.pm-profile.is-active { background: var(--accent-soft); }
+.pm-item .dot, .pm-profile .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; background: var(--accent); }
 .pm-item .dot-empty { border: 1px dashed var(--text-3); background: transparent; }
 .pm-item .pm-ico { width: 10px; display: grid; place-items: center; font-size: 12px;
   color: var(--text-3); }
 .pm-sep { height: 1px; background: var(--glass-edge); margin: 5px 8px; }
 .pm-action { color: var(--text-2); }
+
+/* profile row: drag grip · color dot · name · ⋯ actions */
+.pm-grip { width: 12px; text-align: center; color: var(--text-3); font-size: 12px;
+  line-height: 1; cursor: grab; opacity: .55; flex: none; }
+.pm-grip:hover { opacity: 1; }
+.pm-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pm-more { width: 24px; height: 22px; flex: none; display: grid; place-items: center;
+  background: transparent; border: 0; border-radius: 6px; cursor: pointer;
+  color: #79808f; font-size: 13px; line-height: 1; letter-spacing: 1px;
+  transition: background .13s, color .13s; }
+.pm-more:hover, .pm-more[aria-expanded="true"] { background: var(--surface-hover); color: var(--text); }
+
+/* per-profile context menu, opened by ⋯ */
+.pm-ctx { position: absolute; z-index: 5; min-width: 128px; padding: 5px;
+  background: rgba(30, 34, 43, .99); border: 1px solid var(--glass-edge-hi);
+  border-radius: 9px; box-shadow: 0 18px 40px -12px rgba(0,0,0,.92);
+  animation: menuIn .12s ease; }
+.pm-ctx-item { padding: 6px 10px; border-radius: 6px; font-size: 11.5px;
+  color: var(--text); cursor: pointer; white-space: nowrap; }
+.pm-ctx-item:hover { background: var(--surface-hover); }
+.pm-ctx-item.is-danger { color: #ff8a85; }
+.pm-ctx-item.is-danger:hover { background: rgba(255, 95, 86, .14); }
 
 /* ============ Scene ============ */
 .scene {
@@ -157,7 +179,7 @@ body {
   padding: 0 296px 0 84px;   /* leave room for rail + inspector */
   display: grid; grid-template-rows: 1fr auto; place-items: center;
   isolation: isolate;        /* threads + glass blend inside this context */
-  background: radial-gradient(90% 70% at 50% 44%, rgba(20,24,34,.35), transparent 70%);
+  background: radial-gradient(90% 70% at 50% 44%, rgba(12,15,21,.5), transparent 70%);
 }
 
 /* ---- Keyboard stage ---- */
@@ -316,12 +338,12 @@ body {
 
 /* palette */
 .sv-wrap { display: grid; grid-template-columns: 1fr 20px; gap: 10px; }
-.sv { position: relative; height: 90px; border-radius: var(--r-m); cursor: crosshair; overflow: hidden;
+.sv { position: relative; height: 132px; border-radius: var(--r-m); cursor: crosshair; overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
 .sv-thumb { position: absolute; width: 15px; height: 15px; border-radius: 50%;
   border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5), 0 1px 5px rgba(0,0,0,.5);
   transform: translate(-50%,-50%); pointer-events: none; }
-.hue { position: relative; width: 20px; height: 90px; border-radius: 999px;
+.hue { position: relative; width: 20px; height: 132px; border-radius: 999px;
   cursor: pointer; touch-action: none; outline: none;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.1);
   /* top = 0°, bottom = 360°, so the thumb marker and the gradient it
@@ -390,25 +412,25 @@ body {
 .pbtn:hover { background: var(--surface-hover); border-color: var(--glass-edge-hi); }
 .pbtn-block { width: 100%; }
 
-/* ============ Hotkey hints (bottom, left of the inspector) ============ */
+/* ============ Hotkey hints (low strip on the left edge) ============ */
 .hints {
-  position: absolute; right: 296px; bottom: 12px; z-index: 20;
-  padding: 10px 14px 11px;
-  border-radius: 16px;                 /* strongly rounded rectangle */
-  background: rgba(12, 15, 21, .55);
-  backdrop-filter: blur(12px) saturate(130%);
-  border: 1px solid rgba(255,255,255,.06);
+  position: absolute; left: 16px; right: 296px; bottom: 12px; z-index: 20;
+  padding: 7px 12px 8px;
+  border-radius: 12px;                 /* strongly rounded rectangle */
+  background: rgba(10, 12, 17, .5);
+  backdrop-filter: blur(12px) saturate(120%);
+  border: 1px solid rgba(255,255,255,.055);
   box-shadow: 0 14px 34px -18px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.04);
 }
-.hints-title { font-size: 9px; text-transform: uppercase; letter-spacing: 1.2px;
-  color: var(--text-3); font-weight: 700; margin-bottom: 8px; }
-.hints-grid { display: grid; grid-template-columns: auto 1fr auto 1fr auto 1fr auto 1fr;
-  gap: 5px 7px; align-items: center; }
-.kbd { justify-self: start; min-width: 18px; padding: 1px 5px; border-radius: 5px;
-  background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1);
-  border-bottom-color: rgba(0,0,0,.4); font-size: 9.5px; font-weight: 700;
+.hints-title { font-size: 8.5px; text-transform: uppercase; letter-spacing: 1.2px;
+  color: var(--text-3); font-weight: 700; margin-bottom: 6px; }
+.hints-grid { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
+.hint { display: inline-flex; align-items: center; gap: 5px; }
+.kbd { min-width: 16px; padding: 1px 4px; border-radius: 4px;
+  background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.09);
+  border-bottom-color: rgba(0,0,0,.4); font-size: 9px; font-weight: 700;
   color: var(--text-2); text-align: center; letter-spacing: .2px; }
-.hint-lbl { font-size: 10.5px; color: var(--text-3); white-space: nowrap; }
+.hint-lbl { font-size: 10px; color: var(--text-3); white-space: nowrap; }
 
 /* ============ Reduced motion ============ */
 @media (prefers-reduced-motion: reduce) {

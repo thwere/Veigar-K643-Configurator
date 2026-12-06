@@ -349,19 +349,56 @@
   }
 
   // ---------------- Profile menu (above everything) ----------------
-  profilePill.addEventListener("click", e => { e.stopPropagation(); profileMenu.hidden = !profileMenu.hidden; });
+  profilePill.addEventListener("click", e => { e.stopPropagation(); profileMenu.hidden = !profileMenu.hidden; if (profileMenu.hidden) document.getElementById("pmCtx").hidden = true; });
   profilePill.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); profileMenu.hidden = !profileMenu.hidden; } });
   document.addEventListener("click", e => {
     if (!profileMenu.hidden && !profileMenu.contains(e.target) && !profilePill.contains(e.target)) profileMenu.hidden = true;
+    if (!pmCtx.hidden && !pmCtx.contains(e.target) && !e.target.closest(".pm-more")) pmCtx.hidden = true;
   });
-  profileMenu.querySelectorAll(".pm-item[data-name]").forEach(item => {
-    item.addEventListener("click", () => {
+  profileMenu.querySelectorAll(".pm-profile[data-name]").forEach(item => {
+    item.addEventListener("click", e => {
+      if (e.target.closest(".pm-more")) return;      // ⋯ handles its own click
       profileName.textContent = item.dataset.name;
       const dot = item.querySelector(".dot");
       if (dot) profileDot.style.background = getComputedStyle(dot).backgroundColor;
-      profileMenu.querySelectorAll(".pm-item").forEach(i => i.classList.toggle("is-active", i === item));
-      profileMenu.hidden = true;
+      profileMenu.querySelectorAll(".pm-profile").forEach(i => i.classList.toggle("is-active", i === item));
+      profileMenu.hidden = true; pmCtx.hidden = true;
       setStatus("Профиль: " + item.dataset.name);
+    });
+  });
+
+  // ⋯ per-profile actions (Настроить / Удалить) — same as the shipping app
+  const pmCtx = document.getElementById("pmCtx");
+  let pmCtxRow = null;
+  profileMenu.querySelectorAll(".pm-more").forEach(btn => {
+    btn.addEventListener("click", e => {
+      e.stopPropagation();
+      const row = btn.closest(".pm-profile");
+      const willOpen = pmCtx.hidden || pmCtxRow !== row;
+      pmCtx.hidden = !willOpen;
+      profileMenu.querySelectorAll(".pm-more").forEach(b => b.setAttribute("aria-expanded", "false"));
+      if (!willOpen) { pmCtxRow = null; return; }
+      pmCtxRow = row;
+      btn.setAttribute("aria-expanded", "true");
+      // align the flyout to the right edge of the row, just under it
+      pmCtx.style.top = (row.offsetTop + row.offsetHeight - 2) + "px";
+      pmCtx.style.left = (profileMenu.clientWidth - pmCtx.offsetWidth - 8) + "px";
+    });
+  });
+  pmCtx.querySelectorAll(".pm-ctx-item").forEach(it => {
+    it.addEventListener("click", () => {
+      const name = pmCtxRow?.dataset.name ?? "";
+      const act = it.dataset.act;
+      pmCtx.hidden = true; pmCtxRow = null;
+      if (act === "edit") setStatus("Настройка профиля «" + name + "» (демо)");
+      else if (act === "delete") {
+        if (profileMenu.querySelectorAll(".pm-profile").length <= 1) {
+          setStatus("Нельзя удалить единственный профиль");
+          return;
+        }
+        pmCtxRow?.remove(); profileMenu.hidden = true;
+        setStatus("Профиль «" + name + "» удалён (демо)");
+      }
     });
   });
   profileMenu.querySelector('.pm-action[data-action="new"]').addEventListener("click", () => {
@@ -404,23 +441,23 @@
     const canvas = document.getElementById("threadsCanvas");
     if (!canvas || !window.Threads) return;
     window.Threads.mount(canvas, {
-      color: "rgb(150,135,255)",
-      accentColor: "rgb(255,180,245)",
-      lineCount: 30,
-      thickness: 0.42,
-      softness: 2.1,
-      amplitude: 1.8,
+      color: "rgb(112,116,138)",       // neutral slate, low chroma
+      accentColor: "rgb(138,132,160)",  // faintly warm grey-violet
+      lineCount: 24,
+      thickness: 0.4,
+      softness: 2.2,
+      amplitude: 1.6,
       distance: 0.7,
-      waves: 1.8,
-      speed: 0.2,
+      waves: 1.6,
+      speed: 0.16,
       split: 0.04,
       fray: 0.6,
       angle: -10,
       taper: 0.35,
-      brightness: 1.3,
+      brightness: 0.85,
       parting: 0,
       enableMouseInteraction: false,
-      fade: 0.22,
+      fade: 0.24,
       opacity: 1,
       seed: 10,
     });
