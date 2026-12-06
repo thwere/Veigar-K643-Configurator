@@ -8,5 +8,8 @@ namespace VeigarK643.Shell.Presentation.Views
     public partial class AppShell : UserControl
     {
         public AppShell() => InitializeComponent();
+
+        public ContentControl WorkspaceHostControl => WorkspaceHost;
+        public Button ProfileButtonControl => ProfileButton;
     }
 }

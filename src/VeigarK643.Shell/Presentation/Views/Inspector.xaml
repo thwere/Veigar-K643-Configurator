@@ -149,7 +149,7 @@
                     <TextBlock Text="ГРУППЫ КЛАВИШ" Style="{StaticResource Focus.Text.Eyebrow}"
                                Margin="0,12,0,8" />
 
-                    <ItemsControl ItemsSource="{Binding Groups}"
+                    <ItemsControl x:Name="GroupsItemsControl" ItemsSource="{Binding Groups}"
                                   ItemTemplate="{StaticResource Focus.Row.Group}">
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="{x:Type ContentPresenter}">
