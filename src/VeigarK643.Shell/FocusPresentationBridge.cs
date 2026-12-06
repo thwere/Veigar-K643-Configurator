@@ -173,3 +173,59 @@ internal sealed class ColorSwatchItemViewModel : ObservableViewModel
         catch { return Colors.DodgerBlue; }
     }
 }
+
+internal sealed class GroupEditorViewModel : ObservableViewModel
+{
+    private string _nameText;
+    private string _nameCounter;
+    private string _keysCountLabel;
+
+    public string Title { get; }
+    public string NameText
+    {
+        get => _nameText;
+        set
+        {
+            if (!SetProperty(ref _nameText, value)) return;
+            NameCounter = $"{value.Length} / 30";
+        }
+    }
+    public int NameMaxLength => 30;
+    public string NameCounter { get => _nameCounter; private set => SetProperty(ref _nameCounter, value); }
+    public string KeysCountLabel { get => _keysCountLabel; set => SetProperty(ref _keysCountLabel, value); }
+    public string SaveText { get; }
+    public string CancelText => "Отмена";
+    public string SelectedColorHex { get; private set; }
+    public ObservableCollection<ColorSwatchItemViewModel> Swatches { get; } = new();
+    public ICommand PickSwatchCommand { get; }
+    public ICommand ClearKeysCommand { get; }
+    public ICommand SaveCommand { get; }
+    public ICommand CancelCommand { get; }
+
+    public GroupEditorViewModel(string title, string name, string colorHex,
+        System.Collections.Generic.IEnumerable<string> palette, int keyCount,
+        Action<string, string> save, Action cancel, Action clearKeys)
+    {
+        Title = title;
+        _nameText = name;
+        _nameCounter = $"{name.Length} / 30";
+        _keysCountLabel = $"Клавиш в группе: {keyCount}";
+        SelectedColorHex = colorHex;
+        SaveText = title == "Новая группа" ? "Создать" : "Сохранить";
+        foreach (string color in palette)
+            Swatches.Add(new ColorSwatchItemViewModel(color, string.Equals(color, colorHex, StringComparison.OrdinalIgnoreCase)));
+        PickSwatchCommand = new RelayCommand(parameter =>
+        {
+            if (parameter is not ColorSwatchItemViewModel selected) return;
+            foreach (ColorSwatchItemViewModel swatch in Swatches) swatch.IsSelected = ReferenceEquals(swatch, selected);
+            SelectedColorHex = selected.HexValue;
+        });
+        ClearKeysCommand = new RelayCommand(_ => clearKeys());
+        SaveCommand = new RelayCommand(_ =>
+        {
+            string normalized = string.IsNullOrWhiteSpace(NameText) ? "Новая группа" : NameText.Trim();
+            save(normalized, SelectedColorHex);
+        });
+        CancelCommand = new RelayCommand(_ => cancel());
+    }
+}

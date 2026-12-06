@@ -288,9 +288,17 @@ public partial class MainWindow : Window
         Mouse.Capture(KeyHitboxCanvas, CaptureMode.Element);
 
         string? key = FindKeyAt(point);
-        if (IsGroupRemappingSessionActive && _remappingGroup is not null)
+        if (IsGroupRemappingSessionActive)
         {
-            if (key is not null) { if (!_selectedKeys.Add(key)) _selectedKeys.Remove(key); RenderSelection(); ToolStatusText.Text = $"Переназначение «{_remappingGroup.Name}»: {_selectedKeys.Count} клавиш."; }
+            if (key is not null)
+            {
+                if (!_selectedKeys.Add(key)) _selectedKeys.Remove(key);
+                RenderSelection();
+                UpdateGroupEditorKeyCount();
+                ToolStatusText.Text = _remappingGroup is null
+                    ? $"Новая группа: {_selectedKeys.Count} клавиш."
+                    : $"Переназначение «{_remappingGroup.Name}»: {_selectedKeys.Count} клавиш.";
+            }
         }
         else if (_activeTool == EditorTool.Eyedropper)
         {
@@ -517,7 +525,7 @@ public partial class MainWindow : Window
         RenderSelection();
         ScheduleHardwareFrame();
         ScheduleProfileSave();
-        if (_groupManagerContent?.Visibility == Visibility.Visible) ShowGroupsManager();
+        ShowGroupsManager();
     }
 
     private void Undo()
@@ -577,6 +585,9 @@ public partial class MainWindow : Window
             AddOutline(_groups[i].Keys, _groups[i].ColorHex, 1.4, 30);
         if (_selectedKeys.Count > 0)
             AddOutline(_selectedKeys, AppTheme.Colors.SelectionAccent, 1.6, 24);
+        if (_inspectorViewModel is not null)
+            _inspectorViewModel.HasSelection = _selectedKeys.Count > 0;
+        UpdateGroupEditorKeyCount();
     }
 
     private EditorGroup? GetPriorityGroupForKey(string key) =>
