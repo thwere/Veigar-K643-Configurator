@@ -17,6 +17,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using VeigarK643.Shell.Presentation.Views;
 
 namespace VeigarK643.Shell;
 
@@ -46,7 +47,7 @@ public partial class MainWindow : Window
         MaxDepth = 16
     };
     private const int MaxGroupsPerProfile = 15;
-    private readonly List<Button> _toolButtons = new();
+    private readonly List<ToggleButton> _toolButtons = new();
     private readonly string _profilesDirectory = IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VeigarConfig", "Profiles");
     private readonly string _profileOrderPath = IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VeigarConfig", "Profiles", "profiles.order");
     private readonly List<string> _profileOrder = new();
@@ -77,6 +78,10 @@ public partial class MainWindow : Window
     private StackPanel? _colorSettingsSection;
     private Border? _groupSettingsPanel;
     private Button? _profileButton;
+    private WorkspaceView? _workspaceView;
+    private ShellViewModel? _shellViewModel;
+    private InspectorViewModel? _inspectorViewModel;
+    private GroupEditor? _groupEditorView;
     private Popup? _profilesPopup;
     private bool _strokeUndoPushed;
     private bool _isGroupRemapping;
@@ -102,8 +107,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        MinimizeGlyph.FontFamily = new FontFamily(Presentation.AppTheme.Fonts.Ui);
-        CloseGlyph.FontFamily = new FontFamily(Presentation.AppTheme.Fonts.Ui);
+        _workspaceView = new WorkspaceView();
+        AppShellView.WorkspaceHostControl.Content = _workspaceView;
+        _shellViewModel = new ShellViewModel(ToggleProfilesFlyout,
+            () => WindowState = WindowState.Minimized,
+            Close);
+        AppShellView.DataContext = _shellViewModel;
+        _profileButton = AppShellView.ProfileButtonControl;
         CreateKeyVisuals();
         BuildToolbar();
         BuildToolsPanel();

@@ -7,7 +7,7 @@ public partial class WorkspaceView : UserControl
 {
     public WorkspaceView() => InitializeComponent();
 
-    public StackPanel ToolbarHost => ToolbarHost;
+    public StackPanel ToolRailHost => ToolbarHost;
     public Canvas KeyGlowCanvasControl => KeyGlowCanvas;
     public Canvas SelectionOverlayCanvasControl => SelectionOverlayCanvas;
     public Canvas KeyPressOverlayCanvasControl => KeyPressOverlayCanvas;
