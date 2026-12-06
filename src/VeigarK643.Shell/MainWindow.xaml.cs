@@ -165,16 +165,36 @@ public partial class MainWindow : Window
         throw new InvalidOperationException($"ItemsControl bound to '{sourcePath}' was not found.");
     }
 
-    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject
-    {
-        int count = VisualTreeHelper.GetChildrenCount(root);
-        for (int index = 0; index < count; index++)
-        {
-            DependencyObject child = VisualTreeHelper.GetChild(root, index);
-            if (child is T match)
-                yield return match;
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject =>
+        FindVisualChildren<T>(root, new HashSet<DependencyObject>());
 
-            foreach (T nested in FindVisualChildren<T>(child))
+    private static IEnumerable<T> FindVisualChildren<T>(
+        DependencyObject root,
+        HashSet<DependencyObject> visited) where T : DependencyObject
+    {
+        if (!visited.Add(root))
+            yield break;
+
+        if (root is T match)
+            yield return match;
+
+        if (root is Visual)
+        {
+            int visualCount = VisualTreeHelper.GetChildrenCount(root);
+            for (int index = 0; index < visualCount; index++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(root, index);
+                foreach (T nested in FindVisualChildren<T>(child, visited))
+                    yield return nested;
+            }
+        }
+
+        foreach (object logicalChild in LogicalTreeHelper.GetChildren(root))
+        {
+            if (logicalChild is not DependencyObject child)
+                continue;
+
+            foreach (T nested in FindVisualChildren<T>(child, visited))
                 yield return nested;
         }
     }
