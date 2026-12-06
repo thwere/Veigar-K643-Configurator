@@ -35,10 +35,7 @@ public partial class MainWindow : Window
             UpdateColorFromPoint(e.GetPosition(_colorField));
     }
 
-    private void ColorField_MouseUp(object sender, MouseButtonEventArgs e)
-    {
-        _colorField?.ReleaseMouseCapture();
-    }
+    private void ColorField_MouseUp(object sender, MouseButtonEventArgs e) => _colorField?.ReleaseMouseCapture();
 
     private void UpdateColorFromPoint(Point point)
     {
@@ -56,41 +53,53 @@ public partial class MainWindow : Window
     {
         if (_saturationSlider is null) return;
         SetCurrentColor(HsvToColor(_selectedHue, _saturationSlider.Value, _selectedValue));
-        if (_colorPreview is not null) _colorPreview.Background = new SolidColorBrush(_currentColor);
-        if (_colorHexText is not null && !_colorHexText.IsKeyboardFocused) _colorHexText.Text = $"#{_currentColor.R:X2}{_currentColor.G:X2}{_currentColor.B:X2}";
     }
 
     private void SetCurrentColor(Color color)
     {
-        _currentColor=color;
-        _selectedHue=ColorToHue(color);
-        _selectedValue=Math.Max(color.R,Math.Max(color.G,color.B))/255d;
-        if(_saturationSlider is not null)_saturationSlider.Value=ColorToSaturation(color);
+        _currentColor = color;
+        _selectedHue = ColorToHue(color);
+        _selectedValue = Math.Max(color.R, Math.Max(color.G, color.B)) / 255d;
+        if (_saturationSlider is not null)
+            _saturationSlider.Value = ColorToSaturation(color);
         SyncColorThumbPosition();
-        if(_colorPreview is not null)_colorPreview.Background=new SolidColorBrush(color);
-        if(_colorHexText is not null && !_colorHexText.IsKeyboardFocused)_colorHexText.Text=$"#{color.R:X2}{color.G:X2}{color.B:X2}";
+        _inspectorViewModel?.SetColor(color);
     }
 
     private void SyncColorThumbPosition()
     {
-        if(_colorField is null || _colorThumb is null)return;
-        double x=Math.Clamp(_selectedHue/360d*_colorField.Width,0,_colorField.Width);
-        double y=Math.Clamp((1-_selectedValue)*_colorField.Height,0,_colorField.Height);
-        Canvas.SetLeft(_colorThumb,Math.Clamp(x-_colorThumb.Width/2,0,_colorField.Width-_colorThumb.Width));
-        Canvas.SetTop(_colorThumb,Math.Clamp(y-_colorThumb.Height/2,0,_colorField.Height-_colorThumb.Height));
+        if (_colorField is null || _colorThumb is null) return;
+        double x = Math.Clamp(_selectedHue / 360d * _colorField.Width, 0, _colorField.Width);
+        double y = Math.Clamp((1 - _selectedValue) * _colorField.Height, 0, _colorField.Height);
+        Canvas.SetLeft(_colorThumb, Math.Clamp(x - _colorThumb.Width / 2, 0, _colorField.Width - _colorThumb.Width));
+        Canvas.SetTop(_colorThumb, Math.Clamp(y - _colorThumb.Height / 2, 0, _colorField.Height - _colorThumb.Height));
     }
+
     private static double ColorToHue(Color c)
     {
-        double r=c.R/255d,g=c.G/255d,b=c.B/255d,max=Math.Max(r,Math.Max(g,b)),min=Math.Min(r,Math.Min(g,b)),d=max-min;
-        if(d==0)return 0; if(max==r)return 60*(((g-b)/d)%6); if(max==g)return 60*((b-r)/d+2); return 60*((r-g)/d+4);
+        double r = c.R / 255d, g = c.G / 255d, b = c.B / 255d;
+        double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
+        if (d == 0) return 0;
+        if (max == r) return 60 * (((g - b) / d) % 6);
+        if (max == g) return 60 * ((b - r) / d + 2);
+        return 60 * ((r - g) / d + 4);
     }
-    private static double ColorToSaturation(Color c){double max=Math.Max(c.R,Math.Max(c.G,c.B))/255d,min=Math.Min(c.R,Math.Min(c.G,c.B))/255d;return max==0?0:(max-min)/max;}
+
+    private static double ColorToSaturation(Color c)
+    {
+        double max = Math.Max(c.R, Math.Max(c.G, c.B)) / 255d;
+        double min = Math.Min(c.R, Math.Min(c.G, c.B)) / 255d;
+        return max == 0 ? 0 : (max - min) / max;
+    }
+
     private void AddRecentColor(Color c)
     {
-        _recentColors.Remove(c);_recentColors.Insert(0,c);if(_recentColors.Count>8)_recentColors.RemoveAt(8);
-        if(_recentColorsPanel is null)return;_recentColorsPanel.Children.Clear();
-        foreach(Color recent in _recentColors){Button b=new(){Width=23,Height=23,Margin=new Thickness(0,0,5,0),Padding=new Thickness(0),Background=new SolidColorBrush(recent),BorderThickness=new Thickness(0),Template=RoundedToolbarButtonTemplate(6),ToolTip=null};b.Click+=(_,_)=>SetCurrentColor(recent);_recentColorsPanel.Children.Add(b);}
+        _recentColors.Remove(c);
+        _recentColors.Insert(0, c);
+        if (_recentColors.Count > 8) _recentColors.RemoveAt(8);
+        _inspectorViewModel?.SetRecentColors(_recentColors);
     }
+
     private static Color HsvToColor(double hue, double saturation, double value)
     {
         hue = ((hue % 360) + 360) % 360;
@@ -111,15 +120,26 @@ public partial class MainWindow : Window
         return Color.FromRgb((byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
     }
 
+    private void ApplyHexColorInput(string text)
+    {
+        string raw = new(text.Where(Uri.IsHexDigit).ToArray());
+        if (raw.Length == 3) raw = string.Concat(raw.Select(ch => new string(ch, 2)));
+        if (raw.Length == 6 &&
+            byte.TryParse(raw.AsSpan(0, 2), System.Globalization.NumberStyles.HexNumber, null, out byte red) &&
+            byte.TryParse(raw.AsSpan(2, 2), System.Globalization.NumberStyles.HexNumber, null, out byte green) &&
+            byte.TryParse(raw.AsSpan(4, 2), System.Globalization.NumberStyles.HexNumber, null, out byte blue))
+        {
+            SetCurrentColor(Color.FromRgb(red, green, blue));
+            return;
+        }
+
+        _inspectorViewModel?.SetHexTextFromState($"#{_currentColor.R:X2}{_currentColor.G:X2}{_currentColor.B:X2}");
+        ToolStatusText.Text = "Введите HEX-цвет: 3 или 6 символов.";
+    }
 
     private void ApplyHexColorInput()
     {
-        if(_colorHexText is null)return;
-        string raw=new(_colorHexText.Text.Where(Uri.IsHexDigit).ToArray());
-        if(raw.Length==3)raw=string.Concat(raw.Select(ch=>new string(ch,2)));
-        if(raw.Length==6&&byte.TryParse(raw.AsSpan(0,2),System.Globalization.NumberStyles.HexNumber,null,out byte red)&&byte.TryParse(raw.AsSpan(2,2),System.Globalization.NumberStyles.HexNumber,null,out byte green)&&byte.TryParse(raw.AsSpan(4,2),System.Globalization.NumberStyles.HexNumber,null,out byte blue))
-        {SetCurrentColor(Color.FromRgb(red,green,blue));_colorHexText.Text=$"#{red:X2}{green:X2}{blue:X2}";return;}
-        _colorHexText.Text=$"#{_currentColor.R:X2}{_currentColor.G:X2}{_currentColor.B:X2}";ToolStatusText.Text="Введите HEX-цвет: 3 или 6 символов.";
+        if (_colorHexText is not null) ApplyHexColorInput(_colorHexText.Text);
     }
 
     private static StackPanel BuildColorSwatches(Action<string> choose, string selected) =>
