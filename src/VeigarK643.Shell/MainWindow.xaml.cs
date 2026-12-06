@@ -61,7 +61,7 @@ public partial class MainWindow : Window
     private bool _forceHardwareFrameOnNextTick;
     private string? _lastHardwareFrameSignature;
     private EditorTool _activeTool = EditorTool.Brush;
-    private Color _currentColor = Colors.Red;
+    private Color _currentColor = Color.FromRgb(109, 140, 255);
     private bool _toolsPanelIsOpen;
     private bool _isPointerDown;
     private bool _isMarquee;
@@ -95,9 +95,10 @@ public partial class MainWindow : Window
     private StackPanel? _recentColorsPanel;
     private StackPanel? _groupManagerContent;
     private TextBlock? _colorHintText;
-    private Slider? _saturationSlider;
+    private Slider? _hueSlider;
     private double _selectedHue;
     private double _selectedValue = 1;
+    private double _selectedSaturation = 1;
     private readonly DispatcherTimer _profileSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private const int ReconnectBurstAttempts = 8;
     private readonly DispatcherTimer _reconnectTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };

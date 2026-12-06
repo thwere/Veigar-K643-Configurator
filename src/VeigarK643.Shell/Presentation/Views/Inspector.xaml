@@ -1,142 +1,63 @@
-<!--
-  ============================================================================
-  Focus — Inspector (right tool panel)
-  ============================================================================
-  Replaces the 280 px ToolsPanel content. Full-height column: scrolling body +
-  pinned footer. Structure mirrors the approved prototype exactly:
-
-      eyebrow + tool name
-      colour section       SV + hue  (host control) · preview + hex
-      recent colours       chips, 3 per row
-      groups               rows + "+ Новая группа"
-      ── footer ──
-      undo / redo · "Снять выделение"
-
-  The SV square and hue bar are pointer-driven surfaces. In WPF they are one
-  dedicated control (the existing colour editor already owns that maths), so
-  this view hosts it in a ContentControl rather than re-implementing hit-test
-  logic in markup. Bind its DataContext through ColorPickerContent.
-
-  DataContext contract (see CONTRACT.md → InspectorModel):
-      ToolTitle          string           "Кисть"
-      ToolEyebrow        string           "Инструмент"
-      HexText            string           two-way; validates #RRGGBB
-      PreviewBrush       Brush            current colour
-      ColorPickerContent object           the SV/hue control instance
-      RecentColors       IEnumerable      items: { Brush, Hex }
-      PickRecentCommand  ICommand
-      Groups             IEnumerable      items: { Name, CountLabel, Brush, IsActive }
-      RowMenuCommand     ICommand
-      CreateGroupCommand ICommand
-      UndoCommand        ICommand
-      RedoCommand        ICommand
-      ClearSelectionCommand ICommand
-      HasSelection       bool             enables "Снять выделение"
-  ============================================================================
--->
 <UserControl x:Class="VeigarK643.Shell.Presentation.Views.Inspector"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Width="264">
-
-    <Border Background="{StaticResource Focus.Glass}"
-            BorderBrush="{StaticResource Focus.Edge}"
-            BorderThickness="1"
-            CornerRadius="{StaticResource Focus.Radius.L}"
-            Effect="{StaticResource Focus.Shadow.Float}"
-            SnapsToDevicePixels="True">
+    <Border Background="#F014171F" BorderBrush="{StaticResource Focus.EdgeHi}"
+            BorderThickness="1" CornerRadius="{StaticResource Focus.Radius.L}"
+            Effect="{StaticResource Focus.Shadow.Float}" SnapsToDevicePixels="True">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-
-            <!-- ═════════ Scrolling body ═════════ -->
-            <ScrollViewer Grid.Row="0"
-                          VerticalScrollBarVisibility="Auto"
+            <ScrollViewer Grid.Row="0" VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled"
-                          Padding="{StaticResource Focus.Pad.Panel}"
-                          PanningMode="VerticalOnly">
+                          Padding="15,14,16,12" PanningMode="VerticalOnly">
                 <ScrollViewer.Resources>
                     <Style TargetType="{x:Type ScrollBar}" BasedOn="{StaticResource Focus.ScrollBar}" />
                 </ScrollViewer.Resources>
-
                 <StackPanel>
-
-                    <!-- Tool header -->
-                    <StackPanel Margin="0,0,0,14">
-                        <TextBlock Text="{Binding ToolEyebrow, FallbackValue='Инструмент'}"
-                                   Style="{StaticResource Focus.Text.Eyebrow}" />
-                        <TextBlock Text="{Binding ToolTitle}"
-                                   Style="{StaticResource Focus.Text.Title}"
-                                   Margin="0,2,0,0" />
+                    <StackPanel Margin="0,0,0,12">
+                        <TextBlock Text="ИНСТРУМЕНТ" Style="{StaticResource Focus.Text.Eyebrow}" />
+                        <TextBlock Text="{Binding ToolTitle}" Style="{StaticResource Focus.Text.Title}"
+                                   FontSize="15" Margin="0,2,0,0" />
                     </StackPanel>
-
-                    <!-- ═════════ Colour ═════════ -->
-                    <TextBlock Text="ЦВЕТ" Style="{StaticResource Focus.Text.Eyebrow}"
-                               Margin="0,0,0,8" />
-
-                    <!-- SV + hue hosted control -->
-                    <Grid MinHeight="132">
+                    <TextBlock Text="ЦВЕТ" Style="{StaticResource Focus.Text.Eyebrow}" Margin="0,0,0,8" />
+                    <Border Height="132" CornerRadius="11" ClipToBounds="True"
+                            BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1">
                         <ContentControl Content="{Binding ColorPickerContent}"
                                         HorizontalContentAlignment="Stretch"
                                         VerticalContentAlignment="Stretch" />
-
-                        <!-- Placeholder shown only while the host has not yet
-                             supplied the picker control, so the panel never
-                             looks empty. Pure visual fallback, no logic. -->
-                        <Border CornerRadius="{StaticResource Focus.Radius.M}"
-                                IsHitTestVisible="False">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                    <GradientStop Color="#FFFFFFFF" Offset="0" />
-                                    <GradientStop Color="#FF6D8CFF" Offset="1" />
-                                </LinearGradientBrush>
-                            </Border.Background>
-                            <Border.Style>
-                                <Style TargetType="{x:Type Border}">
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding ColorPickerContent}" Value="{x:Null}">
-                                            <Setter Property="Visibility" Value="Visible" />
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
-                        </Border>
-                    </Grid>
-
-                    <!-- Preview + hex -->
-                    <Grid Margin="0,10,0,0">
+                    </Border>
+                    <Grid Height="32" Margin="0,9,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="10" />
+                            <ColumnDefinition Width="44" />
                             <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="25" />
+                            <ColumnDefinition Width="25" />
                         </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Width="40" Height="32"
-                                Background="{Binding PreviewBrush}"
+                        <Border Grid.Column="0" Background="{Binding PreviewBrush}"
                                 BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1"
-                                CornerRadius="{StaticResource Focus.Radius.S}" />
-
-                        <TextBox Grid.Column="2"
-                                 Text="{Binding HexText, UpdateSourceTrigger=LostFocus}"
+                                CornerRadius="10" Margin="0,0,7,0" />
+                        <TextBox Grid.Column="1" Text="{Binding HexText, UpdateSourceTrigger=LostFocus}"
                                  Style="{StaticResource Focus.TextBox}"
-                                 FontFamily="{StaticResource Focus.Font.Mono}"
-                                 FontSize="11" CharacterCasing="Upper" />
+                                 FontFamily="{StaticResource Focus.Font.Mono}" FontSize="11"
+                                 CharacterCasing="Upper" Padding="8,5" VerticalContentAlignment="Center" />
+                        <Button Grid.Column="2" Style="{StaticResource Focus.Button.Ghost}"
+                                Width="25" Height="30" FontFamily="{StaticResource Focus.Font.Symbols}"
+                                FontSize="12" Content="⧉" ToolTip="Копировать HEX"
+                                Command="{Binding CopyHexCommand}" />
+                        <Button Grid.Column="3" Style="{StaticResource Focus.Button.Ghost}"
+                                Width="25" Height="30" FontFamily="{StaticResource Focus.Font.Symbols}"
+                                FontSize="12" Content="↧" ToolTip="Вставить HEX"
+                                Command="{Binding PasteHexCommand}" />
                     </Grid>
-
-                    <!-- ═════════ Recent ═════════ -->
                     <TextBlock Text="ПОСЛЕДНИЕ ЦВЕТА" Style="{StaticResource Focus.Text.Eyebrow}"
-                               Margin="0,16,0,8" />
-
+                               Margin="0,15,0,7" />
                     <ItemsControl ItemsSource="{Binding RecentColors}"
                                   ItemTemplate="{StaticResource Focus.Chip.Recent}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <!-- 3 per row -->
-                                <UniformGrid Columns="3" />
-                            </ItemsPanelTemplate>
+                            <ItemsPanelTemplate><UniformGrid Columns="2" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemContainerStyle>
                             <Style TargetType="{x:Type ContentPresenter}">
@@ -144,11 +65,8 @@
                             </Style>
                         </ItemsControl.ItemContainerStyle>
                     </ItemsControl>
-
-                    <!-- ═════════ Groups ═════════ -->
                     <TextBlock Text="ГРУППЫ КЛАВИШ" Style="{StaticResource Focus.Text.Eyebrow}"
-                               Margin="0,12,0,8" />
-
+                               Margin="0,11,0,7" />
                     <ItemsControl x:Name="GroupsItemsControl" ItemsSource="{Binding Groups}"
                                   ItemTemplate="{StaticResource Focus.Row.Group}">
                         <ItemsControl.ItemContainerStyle>
@@ -157,22 +75,14 @@
                             </Style>
                         </ItemsControl.ItemContainerStyle>
                     </ItemsControl>
-
-                    <Button Content="+  Новая группа"
-                            Style="{StaticResource Focus.Button}" Height="30"
-                            Margin="0,6,0,0"
+                    <Button Content="+  Новая группа" Style="{StaticResource Focus.Button}"
+                            Height="29" Margin="0,7,0,0"
                             HorizontalContentAlignment="Center"
                             Command="{Binding CreateGroupCommand}" />
                 </StackPanel>
             </ScrollViewer>
-
-            <!-- ═════════ Pinned footer ═════════ -->
-            <Border Grid.Row="1"
-                    Background="{StaticResource Focus.Glass}"
-                    BorderBrush="{StaticResource Focus.Edge}"
-                    BorderThickness="0,1,0,0"
-                    CornerRadius="0,0,18,18"
-                    Padding="14,12,16,14">
+            <Border Grid.Row="1" Background="#F014171F" BorderBrush="{StaticResource Focus.Edge}"
+                    BorderThickness="0,1,0,0" CornerRadius="0,0,18,18" Padding="15,10,15,12">
                 <StackPanel>
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -180,32 +90,17 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-
                         <Button Grid.Column="0" Content="↶  Отменить"
-                                Style="{StaticResource Focus.Button}" Height="30"
+                                Style="{StaticResource Focus.Button.Pill}" Height="30"
                                 Command="{Binding UndoCommand}" />
-
-                        <Button Grid.Column="2" Content="↷  Вернуть"
-                                Style="{StaticResource Focus.Button}" Height="30"
+                        <Button Grid.Column="2" Content="↷  Повторить"
+                                Style="{StaticResource Focus.Button.Pill}" Height="30"
                                 Command="{Binding RedoCommand}" />
                     </Grid>
-
-                    <Button Content="Снять выделение"
-                            Height="30"
-                            Margin="0,8,0,0"
+                    <Button Content="Очистить подсветку" Height="30" Margin="0,8,0,0"
                             HorizontalContentAlignment="Center"
-                            Command="{Binding ClearSelectionCommand}">
-                        <Button.Style>
-                            <Style TargetType="{x:Type Button}" BasedOn="{StaticResource Focus.Button}">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasSelection}" Value="False">
-                                        <Setter Property="Opacity" Value="0.45" />
-                                        <Setter Property="IsEnabled" Value="False" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                    </Button>
+                            Style="{StaticResource Focus.Button.Clear}"
+                            Command="{Binding ClearHighlightingCommand}" />
                 </StackPanel>
             </Border>
         </Grid>

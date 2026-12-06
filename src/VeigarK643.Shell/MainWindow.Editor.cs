@@ -117,7 +117,7 @@ public partial class MainWindow : Window
         Margin = new Thickness(0, 2, 0, 2),
         Padding = new Thickness(0),
         ToolTip = tooltip,
-        Style = (Style)FindResource("Focus.RailButton"),
+        Style = (Style)FindResource(tool == EditorTool.ExperimentalInput ? "Focus.RailButton.Device" : "Focus.RailButton"),
         Cursor = Cursors.Hand,
         Focusable = false
     };
@@ -134,92 +134,158 @@ public partial class MainWindow : Window
         Presentation.ControlFactory.CreateToolbarButton(glyph, tooltip, action);
 
     private void BuildToolsPanel()
-{
-    _inspectorViewModel = new InspectorViewModel(
-        pickRecent: SetCurrentColor,
-        rowMenu: ShowGroupContextMenu,
-        createGroup: () => ShowGroupEditor(null),
-        undo: Undo,
-        redo: Redo,
-        clearSelection: () =>
-        {
-            _selectedKeys.Clear();
-            RenderSelection();
-            ToolStatusText.Text = "Выделение снято.";
-        });
-    _inspectorViewModel.HexTextCommitted = ApplyHexColorInput;
-    Workspace.InspectorViewControl.DataContext = _inspectorViewModel;
-
-    Grid paletteGrid = new() { Width = 230, Height = 178, HorizontalAlignment = HorizontalAlignment.Stretch };
-    paletteGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-    paletteGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
-
-    _colorField = new Canvas { Width = 194, Height = 178, Background = Brushes.Transparent, ClipToBounds = true };
-    Rectangle hue = new() { Width = 194, Height = 178, Fill = CreateHueBrush(1) };
-    Rectangle black = new()
     {
-        Width = 194, Height = 178,
-        Fill = new LinearGradientBrush
-        {
-            StartPoint = new Point(0, 0),
-            EndPoint = new Point(0, 1),
-            GradientStops = new GradientStopCollection
+        _inspectorViewModel = new InspectorViewModel(
+            pickRecent: SetCurrentColor,
+            rowMenu: ShowGroupContextMenu,
+            createGroup: () => ShowGroupEditor(null),
+            undo: Undo,
+            redo: Redo,
+            clearSelection: () =>
             {
-                new GradientStop(Color.FromArgb(0, 0, 0, 0), 0),
-                new GradientStop(Colors.Black, 1)
+                _selectedKeys.Clear();
+                RenderSelection();
+                ToolStatusText.Text = "Выделение снято.";
+            },
+            clearHighlighting: ClearHighlighting);
+        _inspectorViewModel.HexTextCommitted = ApplyHexColorInput;
+        Workspace.InspectorViewControl.DataContext = _inspectorViewModel;
+
+        Grid paletteGrid = new()
+        {
+            Width = 230,
+            Height = 132,
+            HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        paletteGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(200) });
+        paletteGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+        paletteGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+
+        _colorField = new Canvas
+        {
+            Width = 200,
+            Height = 132,
+            Background = Brushes.Transparent,
+            ClipToBounds = true,
+            Clip = new RectangleGeometry(new Rect(0, 0, 200, 132), 11, 11)
+        };
+        Rectangle hue = new()
+        {
+            Width = 200,
+            Height = 132,
+            Fill = new SolidColorBrush(HsvToColor(_selectedHue, 1, 1))
+        };
+        Rectangle saturation = new()
+        {
+            Width = 200,
+            Height = 132,
+            Fill = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(1, 0),
+                GradientStops = new GradientStopCollection
+                {
+                    new GradientStop(Colors.White, 0),
+                    new GradientStop(Color.FromArgb(0, 255, 255, 255), 1)
+                }
             }
-        }
-    };
-    _colorField.Children.Add(hue);
-    _colorField.Children.Add(black);
-    _colorThumb = new Ellipse
-    {
-        Width = 13, Height = 13, Stroke = Brushes.White,
-        StrokeThickness = 2, Fill = Brushes.Transparent, IsHitTestVisible = false
-    };
-    _colorField.Children.Add(_colorThumb);
-    _colorField.MouseLeftButtonDown += ColorField_MouseDown;
-    _colorField.MouseMove += ColorField_MouseMove;
-    _colorField.MouseLeftButtonUp += ColorField_MouseUp;
-    Grid.SetColumn(_colorField, 0);
-    paletteGrid.Children.Add(_colorField);
+        };
+        Rectangle value = new()
+        {
+            Width = 200,
+            Height = 132,
+            Fill = new LinearGradientBrush
+            {
+                StartPoint = new Point(0, 0),
+                EndPoint = new Point(0, 1),
+                GradientStops = new GradientStopCollection
+                {
+                    new GradientStop(Color.FromArgb(0, 0, 0, 0), 0),
+                    new GradientStop(Colors.Black, 1)
+                }
+            }
+        };
+        _colorField.Children.Add(hue);
+        _colorField.Children.Add(saturation);
+        _colorField.Children.Add(value);
 
-    _saturationSlider = new Slider
-    {
-        Minimum = 0, Maximum = 1, Value = 1, Orientation = Orientation.Vertical,
-        Width = 22, Height = 172, VerticalAlignment = VerticalAlignment.Center,
-        HorizontalAlignment = HorizontalAlignment.Center, IsMoveToPointEnabled = false,
-        LargeChange = 0.08, SmallChange = 0.01, ToolTip = "Насыщенность"
-    };
-    _saturationSlider.ValueChanged += (_, _) => { UpdateHueBrush(); UpdateColorFromControls(); };
-    Grid.SetColumn(_saturationSlider, 1);
-    paletteGrid.Children.Add(_saturationSlider);
+        _colorThumb = new Ellipse
+        {
+            Width = 14,
+            Height = 14,
+            Stroke = Brushes.White,
+            StrokeThickness = 2,
+            Fill = Brushes.Transparent,
+            IsHitTestVisible = false,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                BlurRadius = 4,
+                ShadowDepth = 0,
+                Opacity = 0.85,
+                Color = Colors.Black
+            }
+        };
+        _colorField.Children.Add(_colorThumb);
+        _colorField.MouseLeftButtonDown += ColorField_MouseDown;
+        _colorField.MouseMove += ColorField_MouseMove;
+        _colorField.MouseLeftButtonUp += ColorField_MouseUp;
+        Grid.SetColumn(_colorField, 0);
+        paletteGrid.Children.Add(_colorField);
 
-    _inspectorViewModel.ColorPickerContent = paletteGrid;
-    _inspectorView.GroupsItemsControlControl.AllowDrop = true;
-    _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonDown += GroupsList_PreviewMouseLeftButtonDown;
-    _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonUp += GroupsList_PreviewMouseLeftButtonUp;
-    _inspectorView.GroupsItemsControlControl.PreviewMouseMove += GroupsList_PreviewMouseMove;
-    _inspectorView.GroupsItemsControlControl.DragOver += GroupsList_DragOver;
-    _inspectorView.GroupsItemsControlControl.Drop += GroupsList_Drop;
+        _hueSlider = new Slider
+        {
+            Minimum = 0,
+            Maximum = 359.9,
+            Value = 0,
+            Orientation = Orientation.Vertical,
+            Width = 20,
+            Height = 132,
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            IsMoveToPointEnabled = true,
+            IsDirectionReversed = true,
+            LargeChange = 30,
+            SmallChange = 1,
+            ToolTip = "Оттенок",
+            Style = (Style)FindResource("Focus.HueSlider")
+        };
+        _hueSlider.ValueChanged += (_, _) =>
+        {
+            UpdateHueBrush();
+            UpdateColorFromControls();
+        };
+        Grid.SetColumn(_hueSlider, 2);
+        paletteGrid.Children.Add(_hueSlider);
 
-    SetCurrentColor(_currentColor);
-    _inspectorViewModel.SetRecentColors(_recentColors);
-    RefreshInspectorGroups();
-}
+        _inspectorViewModel.ColorPickerContent = paletteGrid;
+        _inspectorView.GroupsItemsControlControl.AllowDrop = true;
+        _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonDown += GroupsList_PreviewMouseLeftButtonDown;
+        _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonUp += GroupsList_PreviewMouseLeftButtonUp;
+        _inspectorView.GroupsItemsControlControl.PreviewMouseMove += GroupsList_PreviewMouseMove;
+        _inspectorView.GroupsItemsControlControl.DragOver += GroupsList_DragOver;
+        _inspectorView.GroupsItemsControlControl.Drop += GroupsList_Drop;
 
-    private static LinearGradientBrush CreateHueBrush(double saturation)
-    {
-        LinearGradientBrush brush = new() { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
-        for (int i = 0; i <= 12; i++)
-            brush.GradientStops.Add(new GradientStop(HsvToColor(i * 30, saturation, 1), i / 12d));
-        return brush;
+        SetCurrentColor(_currentColor);
+        _inspectorViewModel.SetRecentColors(_recentColors);
+        RefreshInspectorGroups();
     }
 
-    private void UpdateHueBrush()
+    private void ClearHighlighting()
     {
-        if (_colorField is null || _saturationSlider is null || _colorField.Children.Count == 0) return;
-        if (_colorField.Children[0] is Rectangle hue) hue.Fill = CreateHueBrush(_saturationSlider.Value);
+        if (_keyColors.Count == 0)
+        {
+            ToolStatusText.Text = "Подсветка уже очищена.";
+            return;
+        }
+
+        PushUndoSnapshot();
+        _keyColors.Clear();
+        foreach (string key in _keyGlows.Keys)
+            UpdateKeyVisual(key);
+
+        ScheduleHardwareFrame();
+        ScheduleProfileSave();
+        ToolStatusText.Text = "Подсветка очищена.";
     }
 
     private static Button CreatePanelButton(string text) =>
@@ -256,12 +322,12 @@ public partial class MainWindow : Window
 
     ToolStatusText.Text = tool switch
     {
-        EditorTool.Brush => "Кисть: проведите по клавишам, чтобы назначить выбранный цвет.",
-        EditorTool.Fill => "Заливка: щёлкните по клавише, чтобы залить выделение или всю клавиатуру.",
-        EditorTool.Select => "Выделение: щелчок — выбрать; Shift — добавить/снять; перетаскивание — рамка; Esc — снять выделение.",
-        EditorTool.Eraser => "Ластик: проведите по клавишам, чтобы удалить их подсветку.",
-        EditorTool.ExperimentalInput => "Физическая закраска: нажимайте клавиши на Veigar K643, чтобы назначить им выбранный цвет.",
-        _ => "Пипетка: щёлкните по клавише, чтобы взять её цвет."
+        EditorTool.Brush => "Режим: кисть  Клик или протяжка по клавишам — закрасить",
+        EditorTool.Fill => "Режим: заливка  Клик по клавише — применить цвет",
+        EditorTool.Select => "Режим: выделение  Клик или рамка — выбрать клавиши",
+        EditorTool.Eraser => "Режим: ластик  Клик или протяжка — стереть цвет",
+        EditorTool.ExperimentalInput => "Режим: физический ввод  Нажмите клавишу на Veigar K643",
+        _ => "Режим: пипетка  Клик по клавише — взять цвет"
     };
 
     if (tool == EditorTool.ExperimentalInput)
