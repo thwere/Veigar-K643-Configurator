@@ -1,0 +1,97 @@
+<!--
+  ============================================================================
+  Focus — Profile editor (create / edit a profile)
+  ============================================================================
+  Replaces ShowProfileEditor(). Same fields as the shipping app: name, colour,
+  and a counter/warning at the 30-character limit.
+
+  DataContext contract (see CONTRACT.md → ProfileEditorModel):
+      Title              string        "Новый профиль" / "Изменить профиль"
+      NameText           string        two-way
+      NameMaxLength      int           usually 30
+      NameCounter        string        e.g. "12 / 30"
+      ShowLimitWarning   bool          true at the limit
+      Swatches           IEnumerable   items: { Brush, HexValue, IsSelected }
+      PickSwatchCommand  ICommand      parameter = swatch item
+      SaveText           string        "Создать" / "Сохранить"
+      SaveCommand        ICommand
+      CancelCommand      ICommand
+  ============================================================================
+-->
+<UserControl x:Class="VeigarK643.Shell.Presentation.Views.ProfileEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             HorizontalAlignment="Center" VerticalAlignment="Center"
+             Width="{StaticResource Focus.Size.ModalWidth}">
+
+    <Border Style="{StaticResource Focus.Card}"
+            Effect="{StaticResource Focus.Shadow.Modal}"
+            Padding="{StaticResource Focus.Pad.Modal}">
+        <StackPanel>
+
+            <!-- Header -->
+            <TextBlock Text="{Binding Title}" Style="{StaticResource Focus.Text.Title}"
+                       TextAlignment="Center" />
+
+            <!-- Name -->
+            <Grid Margin="0,16,0,0">
+                <TextBlock Text="Название профиля" Style="{StaticResource Focus.Text.Caption}" />
+                <TextBlock Text="{Binding NameCounter}" Style="{StaticResource Focus.Text.Muted}"
+                           HorizontalAlignment="Right" Margin="0,0,1,5" />
+            </Grid>
+            <TextBox Text="{Binding NameText, UpdateSourceTrigger=PropertyChanged}"
+                     Style="{StaticResource Focus.TextBox}"
+                     MaxLength="{Binding NameMaxLength}" />
+
+            <TextBlock Text="Достигнут предел в 30 символов."
+                       Foreground="{StaticResource Focus.Danger}"
+                       FontSize="10" TextAlignment="Center" Margin="0,5,0,0">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding ShowLimitWarning}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- Colour -->
+            <TextBlock Text="Цвет профиля" Style="{StaticResource Focus.Text.Caption}"
+                       Margin="0,14,0,5" />
+            <ItemsControl ItemsSource="{Binding Swatches}"
+                          ItemTemplate="{StaticResource Focus.Swatch}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.Resources>
+                    <!-- 6 px between swatches -->
+                    <Style TargetType="{x:Type ContentPresenter}">
+                        <Setter Property="Margin" Value="0,0,6,6" />
+                    </Style>
+                </ItemsControl.Resources>
+            </ItemsControl>
+
+            <!-- Actions -->
+            <Grid Margin="0,10,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Content="{Binding CancelText, FallbackValue='Отмена'}"
+                        Style="{StaticResource Focus.Button}"
+                        Command="{Binding CancelCommand}" />
+
+                <Button Grid.Column="2" Content="{Binding SaveText}"
+                        Style="{StaticResource Focus.Button.Primary}"
+                        Command="{Binding SaveCommand}" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>
