@@ -35,7 +35,7 @@
     </Style>
 
     <!-- Dim layer under a modal. Composable: put a card on top of this. -->
-    <Style x:Key="Focus.Scrim" TargetType="{x:Type Border}">
+    <Style x:Key="Focus.ScrimStyle" TargetType="{x:Type Border}">
         <Setter Property="Background" Value="{StaticResource Focus.Scrim}" />
     </Style>
 

@@ -72,7 +72,7 @@
         <!-- Shared modal host. Dialog content is supplied by the existing
              profile/group workflows using the Focus dialog views. -->
         <Grid x:Name="ModalOverlay" Panel.ZIndex="100" Visibility="Collapsed">
-            <Border Background="{StaticResource Focus.Scrim}" />
+            <Border Style="{StaticResource Focus.ScrimStyle}" />
             <ContentControl x:Name="ModalContentHost"
                             HorizontalAlignment="Center" VerticalAlignment="Center" />
         </Grid>
