@@ -16,6 +16,96 @@
         SnapsToDevicePixels="True"
         UseLayoutRounding="True"
         Focusable="True">
+    <Window.Resources>
+        <ControlTemplate x:Key="Focus.WorkspaceHostTemplate" TargetType="{x:Type ContentControl}">
+            <Grid>
+                <Canvas IsHitTestVisible="False" Opacity="0.48">
+                    <Path Data="M 610,-20 C 700,15 740,82 830,55 S 990,4 1100,48"
+                          Stroke="#25FFFFFF" StrokeThickness="2.2" Fill="Transparent" />
+                    <Path Data="M 650,-15 C 735,30 780,95 875,70 S 1010,18 1100,68"
+                          Stroke="#14FFFFFF" StrokeThickness="2" Fill="Transparent" />
+                    <Path Data="M 0,470 C 115,420 145,490 270,475 S 420,435 540,490"
+                          Stroke="#15FFFFFF" StrokeThickness="2" Fill="Transparent" />
+                    <Path Data="M 0,510 C 130,460 175,530 300,515 S 445,475 565,530"
+                          Stroke="#10FFFFFF" StrokeThickness="2" Fill="Transparent" />
+                </Canvas>
+
+                <Grid Margin="72,18,286,65">
+                    <Viewbox Stretch="Uniform" MaxWidth="700" MaxHeight="260"
+                             HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Grid Width="599" Height="222">
+                            <Canvas x:Name="KeyGlowCanvas" Width="599" Height="222"
+                                    IsHitTestVisible="False" />
+                            <Image Source="/assets/branding/key.png" Width="599" Height="222"
+                                   Stretch="Fill"
+                                   RenderOptions.BitmapScalingMode="HighQuality"
+                                   SnapsToDevicePixels="True"
+                                   IsHitTestVisible="False" />
+                            <Canvas x:Name="SelectionOverlayCanvas" Width="599" Height="222"
+                                    IsHitTestVisible="False" />
+                            <Canvas x:Name="KeyPressOverlayCanvas" Width="599" Height="222"
+                                    IsHitTestVisible="False" />
+                            <Canvas x:Name="KeyHitboxCanvas" Width="599" Height="222"
+                                    Background="Transparent" />
+                        </Grid>
+                    </Viewbox>
+                </Grid>
+
+                <Border Width="56"
+                        HorizontalAlignment="Left"
+                        VerticalAlignment="Center"
+                        Margin="16,0,0,0"
+                        Background="{StaticResource Focus.Glass}"
+                        BorderBrush="{StaticResource Focus.Edge}"
+                        BorderThickness="1"
+                        CornerRadius="28"
+                        Effect="{StaticResource Focus.Shadow.Float}">
+                    <StackPanel x:Name="ToolbarHost"
+                                Orientation="Vertical"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Margin="0,8" />
+                </Border>
+
+                <ContentControl x:Name="InspectorHost"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Stretch"
+                                Margin="0,16,16,16"
+                                Width="264">
+                    <views:Inspector x:Name="InspectorView" />
+                </ContentControl>
+
+                <Border HorizontalAlignment="Center"
+                        VerticalAlignment="Bottom"
+                        Margin="0,0,0,12"
+                        Padding="13,6"
+                        Background="{StaticResource Focus.Glass}"
+                        BorderBrush="{StaticResource Focus.Edge}"
+                        BorderThickness="1"
+                        CornerRadius="{StaticResource Focus.Radius.Pill}">
+                    <TextBlock x:Name="ToolStatusText"
+                               Text="Режим: кисть"
+                               Style="{StaticResource Focus.Text.Muted}"
+                               VerticalAlignment="Center"
+                               HorizontalAlignment="Center" />
+                </Border>
+
+                <TextBlock x:Name="ShortcutHintsText"
+                           Visibility="Collapsed"
+                           Text="B Кисть · G Заливка · V Выделение · E Ластик · I Пипетка · Ctrl+Z Отменить · Ctrl+Y Вернуть · Esc Снять выделение" />
+
+                <Grid x:Name="ModalOverlay"
+                      Panel.ZIndex="100"
+                      Visibility="Collapsed">
+                    <Border Style="{StaticResource Focus.Scrim}" />
+                    <ContentControl x:Name="ModalContentHost"
+                                    HorizontalAlignment="Center"
+                                    VerticalAlignment="Center" />
+                </Grid>
+            </Grid>
+        </ControlTemplate>
+    </Window.Resources>
+
     <shell:WindowChrome.WindowChrome>
         <shell:WindowChrome CaptionHeight="42"
                             ResizeBorderThickness="0"

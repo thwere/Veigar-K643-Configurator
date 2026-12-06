@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     private bool IsGroupRemappingSessionActive =>
         _isGroupRemapping &&
         _groupEditorView is not null &&
-        ReferenceEquals(Workspace.InspectorHostControl.Content, _groupEditorView);
+        ReferenceEquals(InspectorHost.Content, _groupEditorView);
 
     private void CommitGroupOrder(int sourceIndex, int targetIndex)
     {
@@ -48,7 +48,7 @@ public partial class MainWindow : Window
         if (_groupEditorView is not null)
         {
             ResetGroupRemapping(restoreGroupSelection: true);
-            Workspace.InspectorHostControl.Content = Workspace.InspectorViewControl;
+            InspectorHost.Content = InspectorView;
             _groupEditorView = null;
         }
         else if (_isGroupRemapping || _remappingGroup is not null)
@@ -64,7 +64,7 @@ public partial class MainWindow : Window
         if (e.OriginalSource is not DependencyObject source) return;
         if (FindVisualParent<Button>(source) is not null) return;
         _groupDragSource = FindGroupItem(source);
-        _groupDragStartPoint = e.GetPosition(_inspectorView!.GroupsItemsControlControl);
+        _groupDragStartPoint = e.GetPosition(GroupsItemsControl);
     }
 
     private void GroupsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -83,13 +83,13 @@ public partial class MainWindow : Window
     {
         if (e.LeftButton != MouseButtonState.Pressed || _groupDragSource is null || _inspectorView is null)
             return;
-        Point current = e.GetPosition(_inspectorView.GroupsItemsControlControl);
+        Point current = e.GetPosition(GroupsItemsControl);
         if (Math.Abs(current.X - _groupDragStartPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
             Math.Abs(current.Y - _groupDragStartPoint.Y) < SystemParameters.MinimumVerticalDragDistance)
             return;
         GroupListItemViewModel source = _groupDragSource;
         _groupDragSource = null;
-        DragDrop.DoDragDrop(_inspectorView.GroupsItemsControlControl, source, DragDropEffects.Move);
+        DragDrop.DoDragDrop(GroupsItemsControl, source, DragDropEffects.Move);
     }
 
     private void GroupsList_DragOver(object sender, DragEventArgs e)
@@ -137,7 +137,7 @@ public partial class MainWindow : Window
     private void ShowGroupContextMenu(GroupListItemViewModel item)
     {
         ContextMenu menu = CreateDarkContextMenu(new Button());
-        menu.PlacementTarget = Workspace.InspectorViewControl;
+        menu.PlacementTarget = InspectorView;
         menu.Placement = PlacementMode.MousePoint;
 
         MenuItem edit = new() { Header = "Настроить" };
@@ -403,7 +403,7 @@ public partial class MainWindow : Window
                     existing.Keys = new System.Collections.Generic.HashSet<string>(_selectedKeys, StringComparer.Ordinal);
                 }
                 ResetGroupRemapping(restoreGroupSelection: false);
-                Workspace.InspectorHostControl.Content = Workspace.InspectorViewControl;
+                InspectorHost.Content = InspectorView;
                 _groupEditorView = null;
                 RenderSelection();
                 ScheduleProfileSave();
@@ -412,7 +412,7 @@ public partial class MainWindow : Window
             cancel: () =>
             {
                 ResetGroupRemapping(restoreGroupSelection: true);
-                Workspace.InspectorHostControl.Content = Workspace.InspectorViewControl;
+                InspectorHost.Content = InspectorView;
                 _groupEditorView = null;
                 ShowGroupsManager();
             },
@@ -432,7 +432,7 @@ public partial class MainWindow : Window
         };
         _isGroupRemapping = true;
         _remappingGroup = existing;
-        Workspace.InspectorHostControl.Content = _groupEditorView;
+        InspectorHost.Content = _groupEditorView;
         UpdateGroupEditorKeyCount();
     }
 

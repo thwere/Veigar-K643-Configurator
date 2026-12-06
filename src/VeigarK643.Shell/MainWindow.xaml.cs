@@ -17,6 +17,7 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using System.Windows.Data;
 using VeigarK643.Shell.Presentation.Views;
 
 namespace VeigarK643.Shell;
@@ -78,7 +79,17 @@ public partial class MainWindow : Window
     private StackPanel? _colorSettingsSection;
     private Border? _groupSettingsPanel;
     private Button? _profileButton;
-    private WorkspaceView? _workspaceView;
+    private ContentControl? _workspaceHost;
+    private StackPanel? _toolbarHost;
+    private Canvas? _keyGlowCanvas;
+    private Canvas? _selectionOverlayCanvas;
+    private Canvas? _keyPressOverlayCanvas;
+    private Canvas? _keyHitboxCanvas;
+    private ContentControl? _inspectorHost;
+    private TextBlock? _toolStatusText;
+    private TextBlock? _shortcutHintsText;
+    private Grid? _modalOverlay;
+    private ContentControl? _modalContentHost;
     private ShellViewModel? _shellViewModel;
     private InspectorViewModel? _inspectorViewModel;
     private GroupEditor? _groupEditorView;
@@ -105,18 +116,67 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _hardwareUpdateTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
 
 
-    private WorkspaceView Workspace => _workspaceView ?? throw new InvalidOperationException("Workspace view has not been initialized.");
-    private StackPanel ToolbarHost => Workspace.ToolRailHost;
-    private Canvas KeyGlowCanvas => Workspace.KeyGlowCanvasControl;
-    private Canvas SelectionOverlayCanvas => Workspace.SelectionOverlayCanvasControl;
-    private Canvas KeyPressOverlayCanvas => Workspace.KeyPressOverlayCanvasControl;
-    private Canvas KeyHitboxCanvas => Workspace.KeyHitboxCanvasControl;
-    private Inspector _inspectorView => Workspace.InspectorViewControl;
-    private TextBlock ToolStatusText => Workspace.ToolStatusTextControl;
-    private TextBlock ShortcutHintsText => Workspace.ShortcutHintsTextControl;
-    private Grid ModalOverlay => Workspace.ModalOverlayControl;
-    private ContentControl ModalContentHost => Workspace.ModalContentHostControl;
-    private FrameworkElement ToolsPanel => Workspace.InspectorViewControl;
+    private ContentControl WorkspaceHost =>
+        _workspaceHost ?? throw new InvalidOperationException("AppShell WorkspaceHost has not been initialized.");
+    private StackPanel ToolbarHost =>
+        _toolbarHost ?? throw new InvalidOperationException("Workspace toolbar has not been initialized.");
+    private Canvas KeyGlowCanvas =>
+        _keyGlowCanvas ?? throw new InvalidOperationException("Keyboard glow canvas has not been initialized.");
+    private Canvas SelectionOverlayCanvas =>
+        _selectionOverlayCanvas ?? throw new InvalidOperationException("Keyboard selection canvas has not been initialized.");
+    private Canvas KeyPressOverlayCanvas =>
+        _keyPressOverlayCanvas ?? throw new InvalidOperationException("Physical key overlay canvas has not been initialized.");
+    private Canvas KeyHitboxCanvas =>
+        _keyHitboxCanvas ?? throw new InvalidOperationException("Keyboard hitbox canvas has not been initialized.");
+    private Inspector InspectorView =>
+        _inspectorView ?? throw new InvalidOperationException("Focus Inspector has not been initialized.");
+    private ContentControl InspectorHost =>
+        _inspectorHost ?? throw new InvalidOperationException("Focus Inspector host has not been initialized.");
+    private TextBlock ToolStatusText =>
+        _toolStatusText ?? throw new InvalidOperationException("Workspace status text has not been initialized.");
+    private TextBlock ShortcutHintsText =>
+        _shortcutHintsText ?? throw new InvalidOperationException("Workspace shortcut hint has not been initialized.");
+    private Grid ModalOverlay =>
+        _modalOverlay ?? throw new InvalidOperationException("Workspace modal overlay has not been initialized.");
+    private ContentControl ModalContentHost =>
+        _modalContentHost ?? throw new InvalidOperationException("Workspace modal host has not been initialized.");
+    private FrameworkElement ToolsPanel => InspectorView;
+
+    private ItemsControl GroupsItemsControl =>
+        FindBoundItemsControl(InspectorView, "Groups");
+
+    private ItemsControl ProfilesItemsControl =>
+        FindBoundItemsControl(_profilesFlyoutView ?? throw new InvalidOperationException("Profiles flyout has not been initialized."), "Profiles");
+
+    private T WorkspacePart<T>(string name) where T : class =>
+        WorkspaceHost.Template.FindName(name, WorkspaceHost) as T
+        ?? throw new InvalidOperationException($"Workspace template part '{name}' was not found.");
+
+    private static ItemsControl FindBoundItemsControl(DependencyObject root, string sourcePath)
+    {
+        foreach (ItemsControl control in FindVisualChildren<ItemsControl>(root))
+        {
+            Binding? binding = BindingOperations.GetBinding(control, ItemsControl.ItemsSourceProperty);
+            if (string.Equals(binding?.Path?.Path, sourcePath, StringComparison.Ordinal))
+                return control;
+        }
+
+        throw new InvalidOperationException($"ItemsControl bound to '{sourcePath}' was not found.");
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject
+    {
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int index = 0; index < count; index++)
+        {
+            DependencyObject child = VisualTreeHelper.GetChild(root, index);
+            if (child is T match)
+                yield return match;
+
+            foreach (T nested in FindVisualChildren<T>(child))
+                yield return nested;
+        }
+    }
 
     static MainWindow()
     {
@@ -127,13 +187,40 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        _workspaceView = new WorkspaceView();
-        AppShellView.WorkspaceHostControl.Content = _workspaceView;
+
+        _workspaceHost = AppShellView.FindName("WorkspaceHost") as ContentControl
+            ?? throw new InvalidOperationException("AppShell.WorkspaceHost was not found.");
+
         _shellViewModel = new ShellViewModel(ToggleProfilesFlyout,
             () => WindowState = WindowState.Minimized,
             Close);
         AppShellView.DataContext = _shellViewModel;
-        _profileButton = AppShellView.ProfileButtonControl;
+
+        _workspaceHost.Template = (ControlTemplate)FindResource("Focus.WorkspaceHostTemplate");
+        _workspaceHost.ApplyTemplate();
+
+        _toolbarHost = WorkspacePart<StackPanel>("ToolbarHost");
+        _keyGlowCanvas = WorkspacePart<Canvas>("KeyGlowCanvas");
+        _selectionOverlayCanvas = WorkspacePart<Canvas>("SelectionOverlayCanvas");
+        _keyPressOverlayCanvas = WorkspacePart<Canvas>("KeyPressOverlayCanvas");
+        _keyHitboxCanvas = WorkspacePart<Canvas>("KeyHitboxCanvas");
+        _inspectorHost = WorkspacePart<ContentControl>("InspectorHost");
+        _inspectorView = WorkspacePart<Inspector>("InspectorView");
+        _toolStatusText = WorkspacePart<TextBlock>("ToolStatusText");
+        _shortcutHintsText = WorkspacePart<TextBlock>("ShortcutHintsText");
+        _modalOverlay = WorkspacePart<Grid>("ModalOverlay");
+        _modalContentHost = WorkspacePart<ContentControl>("ModalContentHost");
+
+        _profileButton = FindVisualChildren<Button>(AppShellView).FirstOrDefault(button =>
+            string.Equals(
+                BindingOperations.GetBinding(button, Button.CommandProperty)?.Path?.Path,
+                "ToggleProfileMenuCommand",
+                StringComparison.Ordinal))
+            ?? throw new InvalidOperationException("AppShell profile button was not found.");
+
+        foreach (Button titleBarButton in FindVisualChildren<Button>(AppShellView))
+            System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(titleBarButton, true);
+
         CreateKeyVisuals();
         BuildToolbar();
         BuildToolsPanel();

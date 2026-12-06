@@ -55,9 +55,9 @@ public partial class MainWindow : Window
     _profilesFlyoutView.PreviewMouseLeftButtonDown += ProfilesList_PreviewMouseLeftButtonDown;
     _profilesFlyoutView.PreviewMouseLeftButtonUp += ProfilesList_PreviewMouseLeftButtonUp;
     _profilesFlyoutView.PreviewMouseMove += ProfilesList_PreviewMouseMove;
-    _profilesFlyoutView.ProfilesItemsControlControl.AllowDrop = true;
-    _profilesFlyoutView.ProfilesItemsControlControl.DragOver += ProfilesList_DragOver;
-    _profilesFlyoutView.ProfilesItemsControlControl.Drop += ProfilesList_Drop;
+    ProfilesItemsControl.AllowDrop = true;
+    ProfilesItemsControl.DragOver += ProfilesList_DragOver;
+    ProfilesItemsControl.Drop += ProfilesList_Drop;
 
     Popup popup = new()
     {
@@ -125,7 +125,7 @@ private void ProfilesList_PreviewMouseLeftButtonDown(object sender, MouseButtonE
     if (e.OriginalSource is not DependencyObject source || FindVisualParent<Button>(source) is not null)
         return;
     _profileDragSource = FindProfileItem(source);
-    _profileDragStartPoint = e.GetPosition(_profilesFlyoutView!.ProfilesItemsControlControl);
+    _profileDragStartPoint = e.GetPosition(ProfilesItemsControl);
     _profileDragWasStarted = false;
 }
 
@@ -150,14 +150,14 @@ private void ProfilesList_PreviewMouseMove(object sender, MouseEventArgs e)
 {
     if (e.LeftButton != MouseButtonState.Pressed || _profileDragSource is null || _profilesFlyoutView is null)
         return;
-    Point current = e.GetPosition(_profilesFlyoutView.ProfilesItemsControlControl);
+    Point current = e.GetPosition(ProfilesItemsControl);
     if (Math.Abs(current.X - _profileDragStartPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
         Math.Abs(current.Y - _profileDragStartPoint.Y) < SystemParameters.MinimumVerticalDragDistance)
         return;
     ProfileItemViewModel source = _profileDragSource;
     _profileDragSource = null;
     _profileDragWasStarted = true;
-    DragDrop.DoDragDrop(_profilesFlyoutView.ProfilesItemsControlControl, source, DragDropEffects.Move);
+    DragDrop.DoDragDrop(ProfilesItemsControl, source, DragDropEffects.Move);
 }
 
 private void ProfilesList_DragOver(object sender, DragEventArgs e)

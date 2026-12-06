@@ -117,7 +117,7 @@ public partial class MainWindow : Window
         Margin = new Thickness(0, 2, 0, 2),
         Padding = new Thickness(0),
         ToolTip = tooltip,
-        Style = (Style)FindResource(tool == EditorTool.ExperimentalInput ? "Focus.RailButton.Device" : "Focus.RailButton"),
+        Style = (Style)FindResource("Focus.RailButton"),
         Cursor = Cursors.Hand,
         Focusable = false
     };
@@ -146,10 +146,9 @@ public partial class MainWindow : Window
                 _selectedKeys.Clear();
                 RenderSelection();
                 ToolStatusText.Text = "Выделение снято.";
-            },
-            clearHighlighting: ClearHighlighting);
+            });
         _inspectorViewModel.HexTextCommitted = ApplyHexColorInput;
-        Workspace.InspectorViewControl.DataContext = _inspectorViewModel;
+        InspectorView.DataContext = _inspectorViewModel;
 
         Grid paletteGrid = new()
         {
@@ -258,7 +257,7 @@ public partial class MainWindow : Window
         paletteGrid.Children.Add(_hueSlider);
 
         _inspectorViewModel.ColorPickerContent = paletteGrid;
-        _inspectorView.GroupsItemsControlControl.AllowDrop = true;
+        GroupsItemsControl.AllowDrop = true;
         _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonDown += GroupsList_PreviewMouseLeftButtonDown;
         _inspectorView.GroupsItemsControlControl.PreviewMouseLeftButtonUp += GroupsList_PreviewMouseLeftButtonUp;
         _inspectorView.GroupsItemsControlControl.PreviewMouseMove += GroupsList_PreviewMouseMove;

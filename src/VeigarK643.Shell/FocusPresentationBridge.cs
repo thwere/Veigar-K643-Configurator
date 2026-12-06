@@ -3,7 +3,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using System.Windows;
 using System.Windows.Media;
 
 namespace VeigarK643.Shell;
@@ -61,14 +60,11 @@ internal sealed class RecentColorItemViewModel
     public Color Color { get; }
     public Brush Brush { get; }
     public string Hex { get; }
-    public Brush HexForeground { get; }
     public RecentColorItemViewModel(Color color)
     {
         Color = color;
         Brush = new SolidColorBrush(color);
         Hex = $"#{color.R:X2}{color.G:X2}{color.B:X2}";
-        double luminance = (0.2126 * color.R + 0.7152 * color.G + 0.0722 * color.B) / 255d;
-        HexForeground = luminance > 0.55 ? Brushes.Black : Brushes.White;
     }
 }
 
@@ -123,13 +119,10 @@ internal sealed class InspectorViewModel : ObservableViewModel
     public ICommand UndoCommand { get; }
     public ICommand RedoCommand { get; }
     public ICommand ClearSelectionCommand { get; }
-    public ICommand ClearHighlightingCommand { get; }
-    public ICommand CopyHexCommand { get; }
-    public ICommand PasteHexCommand { get; }
     public Action<string>? HexTextCommitted { get; set; }
 
     public InspectorViewModel(Action<Color> pickRecent, Action<GroupListItemViewModel> rowMenu,
-        Action createGroup, Action undo, Action redo, Action clearSelection, Action clearHighlighting)
+        Action createGroup, Action undo, Action redo, Action clearSelection)
     {
         _pickRecent = pickRecent;
         _rowMenu = rowMenu;
@@ -139,13 +132,6 @@ internal sealed class InspectorViewModel : ObservableViewModel
         UndoCommand = new RelayCommand(_ => undo());
         RedoCommand = new RelayCommand(_ => redo());
         ClearSelectionCommand = new RelayCommand(_ => clearSelection(), _ => HasSelection);
-        ClearHighlightingCommand = new RelayCommand(_ => clearHighlighting());
-        CopyHexCommand = new RelayCommand(_ => Clipboard.SetText(HexText));
-        PasteHexCommand = new RelayCommand(_ =>
-        {
-            if (Clipboard.ContainsText())
-                HexText = Clipboard.GetText();
-        });
     }
 
     public void SetHexTextFromState(string value)
