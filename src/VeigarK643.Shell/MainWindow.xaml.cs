@@ -98,6 +98,20 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _reconnectTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly DispatcherTimer _hardwareUpdateTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
 
+
+    private WorkspaceView Workspace => _workspaceView ?? throw new InvalidOperationException("Workspace view has not been initialized.");
+    private StackPanel ToolbarHost => Workspace.ToolRailHost;
+    private Canvas KeyGlowCanvas => Workspace.KeyGlowCanvasControl;
+    private Canvas SelectionOverlayCanvas => Workspace.SelectionOverlayCanvasControl;
+    private Canvas KeyPressOverlayCanvas => Workspace.KeyPressOverlayCanvasControl;
+    private Canvas KeyHitboxCanvas => Workspace.KeyHitboxCanvasControl;
+    private Inspector _inspectorView => Workspace.InspectorViewControl;
+    private TextBlock ToolStatusText => Workspace.ToolStatusTextControl;
+    private TextBlock ShortcutHintsText => Workspace.ShortcutHintsTextControl;
+    private Grid ModalOverlay => Workspace.ModalOverlayControl;
+    private ContentControl ModalContentHost => Workspace.ModalContentHostControl;
+    private FrameworkElement ToolsPanel => Workspace.InspectorViewControl;
+
     static MainWindow()
     {
         EventManager.RegisterClassHandler(typeof(TextBlock), FrameworkElement.LoadedEvent,

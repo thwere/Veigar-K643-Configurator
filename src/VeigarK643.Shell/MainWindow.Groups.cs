@@ -87,6 +87,15 @@ public partial class MainWindow : Window
         DragDrop.DoDragDrop(_inspectorView.GroupsItemsControlControl, source, DragDropEffects.Move);
     }
 
+    private void GroupsList_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(typeof(GroupListItemViewModel)))
+        {
+            e.Effects = DragDropEffects.Move;
+            e.Handled = true;
+        }
+    }
+
     private void GroupsList_Drop(object sender, DragEventArgs e)
     {
         if (_inspectorViewModel is null || e.Data.GetData(typeof(GroupListItemViewModel)) is not GroupListItemViewModel source ||
@@ -104,7 +113,7 @@ public partial class MainWindow : Window
         while (source is not null)
         {
             if (source is T match) return match;
-            source = VisualTreeHelper.GetParent(source);
+            source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
         }
         return null;
     }
