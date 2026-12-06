@@ -19,6 +19,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 
 using VeigarK643.Shell.Presentation;
+using VeigarK643.Shell.Presentation.Views;
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window

@@ -51,6 +51,11 @@ public partial class MainWindow : Window
             Workspace.InspectorHostControl.Content = Workspace.InspectorViewControl;
             _groupEditorView = null;
         }
+        else if (_isGroupRemapping || _remappingGroup is not null)
+        {
+            ResetGroupRemapping(restoreGroupSelection: true);
+        }
+
         RefreshInspectorGroups();
     }
 
