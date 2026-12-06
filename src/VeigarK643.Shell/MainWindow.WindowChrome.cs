@@ -83,6 +83,17 @@ public partial class MainWindow : Window
     ModalOverlay.Visibility = Visibility.Visible;
 }
 
+    private void ShowConfirmDialog(string title, string message, string confirmText,
+        Action confirm, Action cancel, bool destructive = true)
+    {
+        ConfirmDialogViewModel viewModel = new(
+            title, message, confirmText, "Отмена", destructive,
+            () => { CloseModal(); confirm(); },
+            () => { CloseModal(); cancel(); });
+        ModalContentHost.Content = new ConfirmDialog { DataContext = viewModel };
+        ModalOverlay.Visibility = Visibility.Visible;
+    }
+
     private void CloseModal()
 {
     ModalContentHost.Content = null;

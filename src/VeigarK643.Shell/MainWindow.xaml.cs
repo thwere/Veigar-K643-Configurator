@@ -83,6 +83,11 @@ public partial class MainWindow : Window
     private InspectorViewModel? _inspectorViewModel;
     private GroupEditor? _groupEditorView;
     private Popup? _profilesPopup;
+    private ProfilesFlyout? _profilesFlyoutView;
+    private ProfilesFlyoutViewModel? _profilesFlyoutViewModel;
+    private Point _profileDragStartPoint;
+    private ProfileItemViewModel? _profileDragSource;
+    private bool _profileDragWasStarted;
     private bool _strokeUndoPushed;
     private bool _isGroupRemapping;
     private EditorGroup? _remappingGroup;
