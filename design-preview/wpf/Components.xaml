@@ -1,0 +1,203 @@
+<!--
+  
+  Focus — components shared by several screens
+  
+  Pure DataTemplates + Border styles. A view composes these by key; nothing
+  here knows about a concrete ViewModel, so it works with any DataContext that
+  exposes the property names listed in CONTRACT.md.
+
+  Depends on Theme.Tokens.xaml and Theme.Controls.xaml. Merge third:
+
+      <ResourceDictionary Source="Presentation/Views/Theme.Tokens.xaml" />
+      <ResourceDictionary Source="Presentation/Views/Theme.Controls.xaml" />
+      <ResourceDictionary Source="Presentation/Views/Components.xaml" />
+
+  Colour values:
+  Anything that shows a colour binds to a `Brush` property (SolidColorBrush),
+  never a string. The ViewModel converts hex → brush. This keeps XAML free of
+  converters and makes live colour edits instant.
+  
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- ══════════════════════ Card surface ══════════════════════ -->
+    <!-- Every modal / flyout / panel card uses this Border style so elevation,
+         border and radius can never drift between screens. -->
+
+    <Style x:Key="Focus.Card" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="{StaticResource Focus.GlassStrong}" />
+        <Setter Property="BorderBrush" Value="{StaticResource Focus.EdgeHi}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Focus.Radius.L}" />
+        <Setter Property="Effect" Value="{StaticResource Focus.Shadow.Float}" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+    </Style>
+
+    <!-- Dim layer under a modal. Composable: put a card on top of this. -->
+    <Style x:Key="Focus.Scrim" TargetType="{x:Type Border}">
+        <Setter Property="Background" Value="{StaticResource Focus.Scrim}" />
+    </Style>
+
+    <!-- ══════════════════════ Profile row ══════════════════════ -->
+    <!-- Mirrors the shipping app row: drag grip · colour dot · name · ⋯
+         Clicking the body selects; ⋯ opens the per-profile menu. The grip is
+         visual only — drag handling stays in code-behind, driven by the row's
+         Tag/DataContext. -->
+
+    <DataTemplate x:Key="Focus.Row.Profile">
+        <Grid Height="{StaticResource Focus.Size.RowHeight}" Background="Transparent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="14" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="26" />
+            </Grid.ColumnDefinitions>
+
+            <!-- drag grip -->
+            <TextBlock Grid.Column="0" Text="&#xE76F;"
+                       FontFamily="{StaticResource Focus.Font.Icons}" FontSize="12"
+                       Foreground="{StaticResource Focus.TextMuted}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Cursor="SizeAll" />
+
+            <!-- colour dot -->
+            <Ellipse Grid.Column="1" Width="9" Height="9"
+                     Fill="{Binding Brush}"
+                     Stroke="{StaticResource Focus.EdgeHi}" StrokeThickness="1"
+                     HorizontalAlignment="Left" VerticalAlignment="Center" />
+
+            <!-- name -->
+            <TextBlock Grid.Column="2" Text="{Binding Name}"
+                       Style="{StaticResource Focus.Text.Body}"
+                       VerticalAlignment="Center" Margin="7,0,6,0" />
+
+            <!-- per-row actions -->
+            <Button Grid.Column="3"
+                    Style="{StaticResource Focus.Button.Ghost}"
+                    Width="24" Height="24" FontSize="14"
+                    Content="&#xE712;"
+                    Command="{Binding DataContext.RowMenuCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                    CommandParameter="{Binding}" />
+        </Grid>
+    </DataTemplate>
+
+    <!-- ══════════════════════ Group row ══════════════════════ -->
+    <!-- name · key count · ⋯  Used by the groups manager and the inspector. -->
+
+    <DataTemplate x:Key="Focus.Row.Group">
+        <Grid Height="{StaticResource Focus.Size.RowHeight}" Background="Transparent">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="26" />
+            </Grid.ColumnDefinitions>
+
+            <TextBlock Grid.Column="0" Text="{Binding Name}"
+                       Style="{StaticResource Focus.Text.Body}"
+                       VerticalAlignment="Center" Margin="2,0,8,0" />
+
+            <TextBlock Grid.Column="1" Text="{Binding CountLabel}"
+                       Style="{StaticResource Focus.Text.Muted}"
+                       VerticalAlignment="Center" Margin="0,0,6,0" />
+
+            <Button Grid.Column="2"
+                    Style="{StaticResource Focus.Button.Ghost}"
+                    Width="24" Height="24" FontSize="14"
+                    Content="&#xE712;"
+                    Command="{Binding DataContext.RowMenuCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                    CommandParameter="{Binding}" />
+        </Grid>
+    </DataTemplate>
+
+    <!-- ══════════════════════ Recent colour chip ══════════════════════ -->
+    <!-- Compact swatch + hex, no colour name. Three per row.
+         Clicking applies the colour; right-click is left to the host (delete). -->
+
+    <DataTemplate x:Key="Focus.Chip.Recent">
+        <Button Style="{StaticResource Focus.Button.Ghost}"
+                Height="26" Width="Auto" Padding="0"
+                HorizontalContentAlignment="Stretch"
+                Command="{Binding DataContext.PickRecentCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                CommandParameter="{Binding}">
+            <Border Background="{Binding Brush}"
+                    CornerRadius="7"
+                    BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1"
+                    Padding="4,0" Height="26">
+                <Border Background="#B3000000" CornerRadius="4" Padding="5,0,4,0"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Hex}" Style="{StaticResource Focus.Text.Mono}"
+                               FontSize="9.5" VerticalAlignment="Center" />
+                </Border>
+            </Border>
+        </Button>
+    </DataTemplate>
+
+    <!-- ══════════════════════ Swatch button ══════════════════════ -->
+    <!-- Fixed palette swatch used by the profile editor. Selected state adds a
+         bright ring; the ring is a property (`IsSelected`) on the item. -->
+
+    <DataTemplate x:Key="Focus.Swatch">
+        <Button Width="30" Height="30" Padding="0"
+                Style="{StaticResource Focus.Button.Ghost}"
+                HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                Command="{Binding DataContext.PickSwatchCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                CommandParameter="{Binding}">
+            <Grid Width="30" Height="30">
+                <Border CornerRadius="9" Background="{Binding Brush}"
+                        BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1" />
+                <Border CornerRadius="9" Margin="-3"
+                        BorderBrush="{StaticResource Focus.AccentHi}" BorderThickness="2">
+                    <Border.Style>
+                        <Style TargetType="{x:Type Border}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Border.Style>
+                </Border>
+            </Grid>
+        </Button>
+    </DataTemplate>
+
+    <!-- ══════════════════════ Tool rail button ══════════════════════ -->
+    <!-- 40×40 square. `IsChecked` drives the accent wash behind the glyph, so
+         the rail can use ToggleButton without any code-behind. -->
+
+    <Style x:Key="Focus.RailButton" TargetType="{x:Type ToggleButton}">
+        <Setter Property="Width" Value="{StaticResource Focus.Size.RailButton}" />
+        <Setter Property="Height" Value="{StaticResource Focus.Size.RailButton}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.TextSecondary}" />
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Icons}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.FocusVisual}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type ToggleButton}">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                            CornerRadius="{StaticResource Focus.Radius.M}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.SurfaceHover}" />
+                            <Setter Property="Foreground" Value="{StaticResource Focus.Text}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.AccentSoft}" />
+                            <Setter Property="Foreground" Value="{StaticResource Focus.Text}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+</ResourceDictionary>

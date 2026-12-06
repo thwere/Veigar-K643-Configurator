@@ -8,7 +8,5 @@ namespace VeigarK643.Shell.Presentation.Views
     public partial class ProfilesFlyout : UserControl
     {
         public ProfilesFlyout() => InitializeComponent();
-
-        public ItemsControl ProfilesItemsControlControl => ProfilesItemsControl;
     }
 }

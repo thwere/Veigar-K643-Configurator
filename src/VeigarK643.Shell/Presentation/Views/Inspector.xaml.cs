@@ -8,7 +8,5 @@ namespace VeigarK643.Shell.Presentation.Views
     public partial class Inspector : UserControl
     {
         public Inspector() => InitializeComponent();
-
-        public ItemsControl GroupsItemsControlControl => GroupsItemsControl;
     }
 }

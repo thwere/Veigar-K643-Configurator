@@ -1,66 +1,103 @@
+<!--
+  ============================================================================
+  Focus — App shell (title bar + frame)
+  ============================================================================
+  The chrome that wraps the Focus workspace. Height 42 px title bar, square
+  outer corners (Win10), brand + centred title + profile pill + caption buttons.
+
+  This file replaces the *visual* parts of MainWindow.xaml. It does NOT own the
+  keyboard, glow layers or hit testing — those stay in the existing scene grid
+  and are slotted into WorkspaceHost.
+
+  Use as a Window's content template, or inline the two Borders below into
+  MainWindow.xaml. Named slots the host fills:
+      WorkspaceHost   ContentControl   the scene (keyboard + glow + ambient)
+      TitleBarHost    ContentControl   optional: custom profile pill row
+
+  DataContext contract (see CONTRACT.md → ShellModel):
+      WindowTitle        string   "Veigar K643 Configurator"
+      ProfileName        string
+      ProfileBrush       Brush
+      IsProfileMenuOpen  bool
+      ToggleProfileMenuCommand ICommand
+      MinimizeCommand    ICommand
+      CloseCommand       ICommand
+  ============================================================================
+-->
 <UserControl x:Class="VeigarK643.Shell.Presentation.Views.AppShell"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
     <Border Background="{StaticResource Focus.Backdrop}" SnapsToDevicePixels="True">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="42" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" Background="#F20D1016"
-                    BorderBrush="{StaticResource Focus.Edge}" BorderThickness="0,0,0,1">
+
+            <!-- ═════════ Title bar ═════════ -->
+            <Border Grid.Row="0"
+                    Background="{StaticResource Focus.GlassStrong}"
+                    BorderBrush="{StaticResource Focus.Edge}"
+                    BorderThickness="0,0,0,1">
                 <Grid>
+                    <!-- 140 / * / 98 columns exactly as the shipping window, so
+                         the title's optical centre matches WPF. -->
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="140" />
                         <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="260" />
+                        <ColumnDefinition Width="98" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="28" Height="28"
-                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="12,0,0,0"
-                            CornerRadius="7" Background="{StaticResource Focus.Surface}"
-                            BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1">
-                        <Viewbox Margin="6">
-                            <Canvas Width="22" Height="16">
-                                <Path Data="M2,2 L20,2 20,14 2,14 Z"
-                                      Stroke="{StaticResource Focus.Accent}" StrokeThickness="1.25"
-                                      Fill="Transparent" />
-                                <Path Data="M5,5 L7,5 M10,5 L12,5 M15,5 L17,5 M5,9 L7,9 M10,9 L12,9 M15,9 L17,9"
-                                      Stroke="{StaticResource Focus.Accent}" StrokeThickness="1.35"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-                            </Canvas>
-                        </Viewbox>
-                    </Border>
+
+                    <!-- Brand -->
+                    <StackPanel Grid.Column="0" Orientation="Horizontal"
+                                VerticalAlignment="Center" Margin="12,0,0,0">
+                        <Border Width="26" Height="26"
+                                Background="{StaticResource Focus.Surface}"
+                                BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1"
+                                CornerRadius="{StaticResource Focus.Radius.S}" />
+                        <TextBlock Text="Veigar K643" Style="{StaticResource Focus.Text.Secondary}"
+                                   VerticalAlignment="Center" Margin="9,0,0,0" />
+                    </StackPanel>
+
+                    <!-- Centred product title -->
                     <TextBlock Grid.Column="1"
                                Text="{Binding WindowTitle, FallbackValue='Veigar K643 Configurator'}"
-                               FontFamily="{StaticResource Focus.Font.Title}" FontSize="13"
+                               FontFamily="{StaticResource Focus.Font.Title}"
+                               FontSize="13"
                                Foreground="{StaticResource Focus.Text}"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="2" Orientation="Horizontal"
-                                HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,4,0">
-                        <Button x:Name="ProfileButton"
-                                shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                Command="{Binding ToggleProfileMenuCommand}"
-                                Style="{StaticResource Focus.Button.Pill}"
-                                Height="30" Width="168" Padding="10,0" Margin="0,0,6,0">
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse Width="8" Height="8" Fill="{Binding ProfileBrush}"
-                                         Stroke="{StaticResource Focus.EdgeHi}" StrokeThickness="1" />
-                                <TextBlock Text="{Binding ProfileName}" Style="{StaticResource Focus.Text.Body}"
-                                           FontSize="11" VerticalAlignment="Center" Margin="8,0,0,0" />
-                            </StackPanel>
-                        </Button>
-                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                Style="{StaticResource Focus.Button.Ghost}"
-                                FontFamily="{StaticResource Focus.Font.Symbols}" FontSize="15"
-                                Content="—" Command="{Binding MinimizeCommand}" />
-                        <Button shell:WindowChrome.IsHitTestVisibleInChrome="True"
-                                Style="{StaticResource Focus.Button.Ghost}"
-                                FontFamily="{StaticResource Focus.Font.Symbols}" FontSize="15"
-                                Content="×" Margin="2,0,0,0" Command="{Binding CloseCommand}" />
-                    </StackPanel>
                 </Grid>
             </Border>
+
+            <!-- Right cluster (profile pill + caption buttons) is an overlay so
+                 the title stays optically centred on the 140 / * / 98 grid,
+                 exactly like the shipping window. -->
+            <StackPanel Grid.Row="0" Orientation="Horizontal"
+                        HorizontalAlignment="Right" VerticalAlignment="Center"
+                        Margin="0,0,4,0">
+                <Button Command="{Binding ToggleProfileMenuCommand}"
+                        Height="28" Padding="10,0" Margin="0,0,6,0"
+                        MaxWidth="170"
+                        Style="{StaticResource Focus.Button}">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Width="8" Height="8" Fill="{Binding ProfileBrush}"
+                                 Stroke="{StaticResource Focus.EdgeHi}" StrokeThickness="1" />
+                        <TextBlock Text="{Binding ProfileName}" Style="{StaticResource Focus.Text.Body}"
+                                   FontSize="11" VerticalAlignment="Center" Margin="7,0,0,0" />
+                    </StackPanel>
+                </Button>
+
+                <Button Style="{StaticResource Focus.Button.Ghost}"
+                        Content="&#xE921;"
+                        Command="{Binding MinimizeCommand}" />
+                <Button Style="{StaticResource Focus.Button.Ghost}"
+                        Content="&#xE8BB;"
+                        Margin="2,0,0,0"
+                        Command="{Binding CloseCommand}" />
+            </StackPanel>
+
+            <!-- ═════════ Workspace ═════════ -->
             <Grid Grid.Row="1">
                 <ContentControl x:Name="WorkspaceHost" />
             </Grid>

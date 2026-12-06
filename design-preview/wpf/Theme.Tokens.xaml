@@ -1,0 +1,225 @@
+<!--
+  ============================================================================
+  Focus — design tokens (ONLY colours, radii, type, spacing, effects)
+  ============================================================================
+  This is the single place to change the look. No other file in the Focus
+  asset set hardcodes a colour, a radius or a font size.
+
+  Install:
+  Merge once, next to Presentation/Theme.xaml in App.xaml:
+
+      <ResourceDictionary Source="Presentation/Views/Theme.Tokens.xaml" />
+      <ResourceDictionary Source="Presentation/Views/Theme.Controls.xaml" />
+
+  Use:
+      Background="{StaticResource Focus.Glass}"
+      CornerRadius="{StaticResource Focus.Radius.M}"
+      Style="{StaticResource Focus.Text.Title}"
+
+  Naming:
+  Everything is prefixed `Focus.` and lives beside the existing Theme.xaml keys
+  (WindowBackgroundBrush, TextPrimaryBrush, …) with zero collisions. Existing
+  keys are NOT redefined here.
+
+  Rules for the GPT that owns functionality:
+  * Change values HERE, never inside a view. One edit updates every screen.
+  * Need a new colour? Add a token here, then reference it by key.
+  * Alpha is ARGB (#AARRGGBB) — WPF order, not CSS rgba().
+  * These values are the approved Focus prototype, converted from CSS.
+  ============================================================================
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+
+    <!-- ══════════════════════ Surfaces ══════════════════════ -->
+
+    <!-- App backdrop behind the scene. Dark + neutral on purpose: the painted
+         keyboard must stay the brightest thing on screen. -->
+    <Color x:Key="Focus.Color.Backdrop">#FF0A0C10</Color>
+
+    <!-- Floating glass panels (rail, inspector). ~62% opaque. -->
+    <Color x:Key="Focus.Color.Glass">#9E14171E</Color>
+    <!-- Near-opaque surface for flyouts that must never bleed through:
+         profile list, menus, modal cards. -->
+    <Color x:Key="Focus.Color.GlassStrong">#F71A1D25</Color>
+
+    <!-- Hairline borders on glass. -->
+    <Color x:Key="Focus.Color.Edge">#17FFFFFF</Color>
+    <Color x:Key="Focus.Color.EdgeHi">#2EFFFFFF</Color>
+
+    <!-- Fills for rows, chips, buttons. -->
+    <Color x:Key="Focus.Color.Surface">#0DFFFFFF</Color>
+    <Color x:Key="Focus.Color.SurfaceHover">#17FFFFFF</Color>
+    <Color x:Key="Focus.Color.SurfacePressed">#24FFFFFF</Color>
+
+    <!-- Well behind inputs (hex field, modal body, list backgrounds). -->
+    <Color x:Key="Focus.Color.Well">#59000000</Color>
+
+    <!-- Dim layer under a modal card. -->
+    <Color x:Key="Focus.Color.Scrim">#B8000000</Color>
+
+    <!-- ══════════════════════ Text ══════════════════════ -->
+
+    <Color x:Key="Focus.Color.Text">#FFE8EAF0</Color>
+    <Color x:Key="Focus.Color.TextSecondary">#FF9AA2B2</Color>
+    <Color x:Key="Focus.Color.TextMuted">#FF666E7D</Color>
+
+    <!-- ══════════════════════ Accent ══════════════════════ -->
+
+    <Color x:Key="Focus.Color.Accent">#FF6D8CFF</Color>
+    <Color x:Key="Focus.Color.AccentHi">#FF93A9FF</Color>
+    <Color x:Key="Focus.Color.AccentSoft">#296D8CFF</Color>
+    <Color x:Key="Focus.Color.OnAccent">#FF0A0D18</Color>
+
+    <!-- ══════════════════════ Semantic ══════════════════════ -->
+
+    <Color x:Key="Focus.Color.Danger">#FFFF5F56</Color>
+    <Color x:Key="Focus.Color.DangerSoft">#24FF5F56</Color>
+    <Color x:Key="Focus.Color.Warning">#FFFFA94D</Color>
+    <Color x:Key="Focus.Color.Success">#FF31C48D</Color>
+
+    <!-- ══════════════════════ Brushes ══════════════════════ -->
+    <!-- Views use brushes, never colours, so a palette change is one line. -->
+
+    <SolidColorBrush x:Key="Focus.Backdrop"       Color="{StaticResource Focus.Color.Backdrop}" />
+    <SolidColorBrush x:Key="Focus.Glass"          Color="{StaticResource Focus.Color.Glass}" />
+    <SolidColorBrush x:Key="Focus.GlassStrong"    Color="{StaticResource Focus.Color.GlassStrong}" />
+    <SolidColorBrush x:Key="Focus.Edge"           Color="{StaticResource Focus.Color.Edge}" />
+    <SolidColorBrush x:Key="Focus.EdgeHi"         Color="{StaticResource Focus.Color.EdgeHi}" />
+    <SolidColorBrush x:Key="Focus.Surface"        Color="{StaticResource Focus.Color.Surface}" />
+    <SolidColorBrush x:Key="Focus.SurfaceHover"   Color="{StaticResource Focus.Color.SurfaceHover}" />
+    <SolidColorBrush x:Key="Focus.SurfacePressed" Color="{StaticResource Focus.Color.SurfacePressed}" />
+    <SolidColorBrush x:Key="Focus.Well"           Color="{StaticResource Focus.Color.Well}" />
+    <SolidColorBrush x:Key="Focus.Scrim"          Color="{StaticResource Focus.Color.Scrim}" />
+
+    <SolidColorBrush x:Key="Focus.Text"          Color="{StaticResource Focus.Color.Text}" />
+    <SolidColorBrush x:Key="Focus.TextSecondary" Color="{StaticResource Focus.Color.TextSecondary}" />
+    <SolidColorBrush x:Key="Focus.TextMuted"     Color="{StaticResource Focus.Color.TextMuted}" />
+
+    <SolidColorBrush x:Key="Focus.Accent"     Color="{StaticResource Focus.Color.Accent}" />
+    <SolidColorBrush x:Key="Focus.AccentHi"   Color="{StaticResource Focus.Color.AccentHi}" />
+    <SolidColorBrush x:Key="Focus.AccentSoft" Color="{StaticResource Focus.Color.AccentSoft}" />
+    <SolidColorBrush x:Key="Focus.OnAccent"   Color="{StaticResource Focus.Color.OnAccent}" />
+
+    <SolidColorBrush x:Key="Focus.Danger"     Color="{StaticResource Focus.Color.Danger}" />
+    <SolidColorBrush x:Key="Focus.DangerSoft" Color="{StaticResource Focus.Color.DangerSoft}" />
+
+    <!-- Scrollbar thumb: translucent, so it never reads as a solid bar. -->
+    <SolidColorBrush x:Key="Focus.ScrollThumb"      Color="#14FFFFFF" />
+    <SolidColorBrush x:Key="Focus.ScrollThumbHover" Color="#2BFFFFFF" />
+
+    <!-- ══════════════════════ Radii ══════════════════════ -->
+    <!-- S / M / L mirror the CSS prototype. Pill is a fixed 15 so it renders a
+         clean capsule on the 28–30 px pills used across the app (WPF does not
+         clamp an oversized CornerRadius the way CSS does). -->
+
+    <CornerRadius x:Key="Focus.Radius.S">8</CornerRadius>
+    <CornerRadius x:Key="Focus.Radius.M">12</CornerRadius>
+    <CornerRadius x:Key="Focus.Radius.L">18</CornerRadius>
+    <CornerRadius x:Key="Focus.Radius.Pill">15</CornerRadius>
+
+    <!-- ══════════════════════ Spacing ══════════════════════ -->
+    <!-- 4 pt rhythm. Views reference these instead of raw numbers. -->
+
+    <Thickness x:Key="Focus.Pad.Panel">14,14,16,12</Thickness>
+    <Thickness x:Key="Focus.Pad.Modal">20</Thickness>
+    <Thickness x:Key="Focus.Pad.Row">0,9,6,9</Thickness>
+    <Thickness x:Key="Focus.Pad.Field">11,8,11,8</Thickness>
+
+    <Thickness x:Key="Focus.Gap.S">0,0,0,4</Thickness>
+    <Thickness x:Key="Focus.Gap.M">0,0,0,8</Thickness>
+    <Thickness x:Key="Focus.Gap.L">0,0,0,14</Thickness>
+
+    <sys:Double x:Key="Focus.Size.RailButton">40</sys:Double>
+    <sys:Double x:Key="Focus.Size.RowHeight">34</sys:Double>
+    <sys:Double x:Key="Focus.Size.FieldHeight">32</sys:Double>
+    <sys:Double x:Key="Focus.Size.ModalWidth">380</sys:Double>
+
+    <!-- ══════════════════════ Typography ══════════════════════ -->
+    <!-- Segoe UI for UI text; Dungeon only for the window title, exactly like
+         the shipping app. -->
+
+    <FontFamily x:Key="Focus.Font.Ui">Segoe UI</FontFamily>
+    <FontFamily x:Key="Focus.Font.Title">Dungeon</FontFamily>
+    <FontFamily x:Key="Focus.Font.Icons">Segoe MDL2 Assets</FontFamily>
+    <FontFamily x:Key="Focus.Font.Symbols">Segoe UI Symbol</FontFamily>
+    <FontFamily x:Key="Focus.Font.Mono">Consolas</FontFamily>
+
+    <!-- Complete, self-contained text styles — apply with Style=, no Tag tricks. -->
+
+    <!-- Small uppercase label above a block ("ПРОФИЛИ", "ЦВЕТ"). -->
+    <Style x:Key="Focus.Text.Eyebrow" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Ui}" />
+        <Setter Property="FontSize" Value="9.5" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.TextMuted}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <!-- Modal / flyout heading. -->
+    <Style x:Key="Focus.Text.Title" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Ui}" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.Text}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <!-- Default readable line (profile name, group name). -->
+    <Style x:Key="Focus.Text.Body" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Ui}" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.Text}" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <!-- Supporting sentence / value. -->
+    <Style x:Key="Focus.Text.Secondary" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Ui}" />
+        <Setter Property="FontSize" Value="11.5" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.TextSecondary}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <!-- Hint / disabled / counter. -->
+    <Style x:Key="Focus.Text.Muted" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Ui}" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.TextMuted}" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <!-- HEX codes, hotkey glyphs. -->
+    <Style x:Key="Focus.Text.Mono" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Mono}" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.Text}" />
+    </Style>
+
+    <!-- Field caption directly above an input. -->
+    <Style x:Key="Focus.Text.Caption" TargetType="{x:Type TextBlock}">
+        <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Ui}" />
+        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="Foreground" Value="{StaticResource Focus.TextMuted}" />
+        <Setter Property="Margin" Value="0,0,0,5" />
+        <Setter Property="TextOptions.TextFormattingMode" Value="Ideal" />
+    </Style>
+
+    <!-- ══════════════════════ Effects ══════════════════════ -->
+    <!-- One shadow definition per elevation so every panel feels like the same
+         material. -->
+
+    <DropShadowEffect x:Key="Focus.Shadow.Float"
+                      BlurRadius="34" ShadowDepth="10" Direction="270"
+                      Color="#000000" Opacity="0.55" />
+    <DropShadowEffect x:Key="Focus.Shadow.Menu"
+                      BlurRadius="26" ShadowDepth="8" Direction="270"
+                      Color="#000000" Opacity="0.7" />
+    <DropShadowEffect x:Key="Focus.Shadow.Modal"
+                      BlurRadius="46" ShadowDepth="14" Direction="270"
+                      Color="#000000" Opacity="0.72" />
+
+</ResourceDictionary>

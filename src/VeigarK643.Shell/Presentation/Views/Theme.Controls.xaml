@@ -42,7 +42,10 @@
         </Setter>
     </Style>
 
-    <!-- ══════════════════════ Animated buttons ══════════════════════ -->
+    <!-- ══════════════════════ Buttons ══════════════════════ -->
+
+    <!-- Base: quiet surface button. Idle fill is a faint white wash, so it
+         reads as a button without shouting on the dark glass. -->
     <Style x:Key="Focus.Button" TargetType="{x:Type Button}">
         <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Ui}" />
         <Setter Property="FontSize" Value="11.5" />
@@ -57,39 +60,23 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type Button}">
-                    <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform x:Name="Scale" /></Grid.RenderTransform>
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="{StaticResource Focus.Radius.S}" />
-                        <Border x:Name="HoverLayer" Background="{StaticResource Focus.SurfaceHover}"
-                                CornerRadius="{StaticResource Focus.Radius.S}" Opacity="0" />
-                        <Border x:Name="PressLayer" Background="{StaticResource Focus.SurfacePressed}"
-                                CornerRadius="{StaticResource Focus.Radius.S}" Opacity="0" />
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource Focus.Radius.S}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
                         <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          RecognizesAccessKey="True" Margin="{TemplateBinding Padding}" />
-                    </Grid>
+                                          RecognizesAccessKey="True" />
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="HoverLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.015" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.015" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="HoverLayer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.SurfaceHover}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Focus.EdgeHi}" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="PressLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.975" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.975" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="PressLayer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.SurfacePressed}" />
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.4" />
@@ -101,167 +88,111 @@
         </Setter>
     </Style>
 
-    <Style x:Key="Focus.Button.Pill" TargetType="{x:Type Button}" BasedOn="{StaticResource Focus.Button}">
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform x:Name="Scale" /></Grid.RenderTransform>
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="{StaticResource Focus.Radius.Pill}" />
-                        <Border x:Name="HoverLayer" Background="{StaticResource Focus.SurfaceHover}"
-                                CornerRadius="{StaticResource Focus.Radius.Pill}" Opacity="0" />
-                        <Border x:Name="PressLayer" Background="{StaticResource Focus.SurfacePressed}"
-                                CornerRadius="{StaticResource Focus.Radius.Pill}" Opacity="0" />
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          RecognizesAccessKey="True" Margin="{TemplateBinding Padding}" />
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="HoverLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.015" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.015" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="HoverLayer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="PressLayer" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.975" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.975" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="PressLayer" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
-                        </Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.4" /></Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <Style x:Key="Focus.Button.Clear" TargetType="{x:Type Button}" BasedOn="{StaticResource Focus.Button.Pill}">
-        <Setter Property="Background" Value="{StaticResource Focus.Surface}" />
-        <Setter Property="BorderBrush" Value="{StaticResource Focus.EdgeHi}" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
-                        <Grid.RenderTransform><ScaleTransform x:Name="Scale" /></Grid.RenderTransform>
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1" CornerRadius="{StaticResource Focus.Radius.Pill}" />
-                        <Border x:Name="Glow" Background="{StaticResource Focus.AccentSoft}"
-                                CornerRadius="{StaticResource Focus.Radius.Pill}" Opacity="0" />
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
-                                          RecognizesAccessKey="True" Margin="{TemplateBinding Padding}" />
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1.015" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1.015" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Glow" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
-                        </Trigger>
-                        <Trigger Property="IsPressed" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.975" Duration="0:0:0.15" />
-                                <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.975" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
+    <!-- Primary: accent fill, dark text. The single "do it" button in a dialog. -->
     <Style x:Key="Focus.Button.Primary" TargetType="{x:Type Button}" BasedOn="{StaticResource Focus.Button}">
         <Setter Property="Background" Value="{StaticResource Focus.Accent}" />
         <Setter Property="BorderBrush" Value="{StaticResource Focus.Accent}" />
         <Setter Property="Foreground" Value="{StaticResource Focus.OnAccent}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource Focus.Radius.S}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.AccentHi}" />
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Focus.AccentHi}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.85" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
+
+    <!-- Danger: destructive confirm ("Удалить"). -->
     <Style x:Key="Focus.Button.Danger" TargetType="{x:Type Button}" BasedOn="{StaticResource Focus.Button}">
         <Setter Property="Background" Value="{StaticResource Focus.DangerSoft}" />
         <Setter Property="BorderBrush" Value="{StaticResource Focus.Danger}" />
         <Setter Property="Foreground" Value="{StaticResource Focus.Danger}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource Focus.Radius.S}"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                          RecognizesAccessKey="True" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.Danger}" />
+                            <Setter Property="Foreground" Value="{StaticResource Focus.OnAccent}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Opacity" Value="0.85" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.4" />
+                            <Setter Property="Cursor" Value="Arrow" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
-    <Style x:Key="Focus.Button.Ghost" TargetType="{x:Type Button}" BasedOn="{StaticResource Focus.Button}">
+
+    <!-- Ghost: square, transparent, for title-bar and inline icon buttons. -->
+    <Style x:Key="Focus.Button.Ghost" TargetType="{x:Type Button}">
         <Setter Property="Width" Value="30" />
         <Setter Property="Height" Value="28" />
-        <Setter Property="Padding" Value="0" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="Foreground" Value="{StaticResource Focus.TextSecondary}" />
         <Setter Property="FontFamily" Value="{StaticResource Focus.Font.Icons}" />
         <Setter Property="FontSize" Value="13" />
-    </Style>
-
-    <Style x:Key="Focus.HueThumb" TargetType="{x:Type Thumb}">
-        <Setter Property="Width" Value="24" />
-        <Setter Property="Height" Value="8" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="SnapsToDevicePixels" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Focus.FocusVisual}" />
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Thumb}">
-                    <Border x:Name="ThumbBody" Background="#FFF4F5F8"
-                            BorderBrush="#FF596170" BorderThickness="1" CornerRadius="4" />
+                <ControlTemplate TargetType="{x:Type Button}">
+                    <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                            CornerRadius="{StaticResource Focus.Radius.S}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="ThumbBody" Storyboard.TargetProperty="Opacity" To="0.82" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="ThumbBody" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.SurfaceHover}" />
+                            <Setter Property="Foreground" Value="{StaticResource Focus.Text}" />
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.SurfacePressed}" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.35" />
+                            <Setter Property="Cursor" Value="Arrow" />
                         </Trigger>
                     </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-    <Style x:Key="Focus.HueSlider" TargetType="{x:Type Slider}">
-        <Setter Property="Orientation" Value="Vertical" />
-        <Setter Property="Minimum" Value="0" />
-        <Setter Property="Maximum" Value="359.9" />
-        <Setter Property="IsDirectionReversed" Value="True" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Slider}">
-                    <Grid>
-                        <Border Width="20" HorizontalAlignment="Center" CornerRadius="9" ClipToBounds="True"
-                                BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1">
-                            <Border.Background>
-                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
-                                    <GradientStop Color="#FFFF0000" Offset="0" />
-                                    <GradientStop Color="#FFFFFF00" Offset="0.1667" />
-                                    <GradientStop Color="#FF00FF00" Offset="0.3333" />
-                                    <GradientStop Color="#FF00FFFF" Offset="0.5" />
-                                    <GradientStop Color="#FF0000FF" Offset="0.6667" />
-                                    <GradientStop Color="#FFFF00FF" Offset="0.8333" />
-                                    <GradientStop Color="#FFFF0000" Offset="1" />
-                                </LinearGradientBrush>
-                            </Border.Background>
-                        </Border>
-                        <Track x:Name="PART_Track" Orientation="Vertical"
-                               Minimum="{TemplateBinding Minimum}" Maximum="{TemplateBinding Maximum}"
-                               Value="{TemplateBinding Value}"
-                               IsDirectionReversed="{TemplateBinding IsDirectionReversed}" Focusable="False">
-                            <Track.Thumb><Thumb Style="{StaticResource Focus.HueThumb}" /></Track.Thumb>
-                            <Track.DecreaseRepeatButton><RepeatButton Command="Slider.DecreaseLarge" Opacity="0" Focusable="False" /></Track.DecreaseRepeatButton>
-                            <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Opacity="0" Focusable="False" /></Track.IncreaseRepeatButton>
-                        </Track>
-                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -286,43 +217,27 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type TextBox}">
-                    <Grid>
-                        <Border x:Name="Bd"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="{StaticResource Focus.Radius.S}"
-                                Padding="{TemplateBinding Padding}">
-                            <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
-                                          VerticalAlignment="Center"
-                                          VerticalScrollBarVisibility="Hidden"
-                                          HorizontalScrollBarVisibility="Hidden" />
-                        </Border>
-                        <Border x:Name="HoverRing" CornerRadius="{StaticResource Focus.Radius.S}"
-                                BorderBrush="{StaticResource Focus.EdgeHi}" BorderThickness="1"
-                                Opacity="0" IsHitTestVisible="False" />
-                        <Border x:Name="FocusRing" CornerRadius="{StaticResource Focus.Radius.S}"
-                                BorderBrush="{StaticResource Focus.Accent}" BorderThickness="1"
-                                Opacity="0" IsHitTestVisible="False" />
-                    </Grid>
+                    <Border x:Name="Bd"
+                            Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource Focus.Radius.S}"
+                            Padding="{TemplateBinding Padding}">
+                        <ScrollViewer x:Name="PART_ContentHost" Focusable="False"
+                                      VerticalAlignment="Center" 
+                                      VerticalScrollBarVisibility="Hidden"
+                                      HorizontalScrollBarVisibility="Hidden" />
+                    </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="HoverRing" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="HoverRing" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Focus.EdgeHi}" />
                         </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="FocusRing" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="FocusRing" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource Focus.Accent}" />
                         </Trigger>
-                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False">
+                            <Setter Property="Opacity" Value="0.45" />
+                        </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
@@ -448,12 +363,7 @@
                             CornerRadius="4" Margin="2,0" />
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Trigger.EnterActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.EnterActions>
-                            <Trigger.ExitActions><BeginStoryboard><Storyboard>
-                                <DoubleAnimation Storyboard.TargetName="Bd" Storyboard.TargetProperty="Opacity" To="0.55" Duration="0:0:0.15" />
-                            </Storyboard></BeginStoryboard></Trigger.ExitActions>
+                            <Setter TargetName="Bd" Property="Background" Value="{StaticResource Focus.ScrollThumbHover}" />
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
