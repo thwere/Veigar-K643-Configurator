@@ -87,11 +87,11 @@ public partial class MainWindow : Window
 {
     ToolbarHost.Children.Clear();
     _toolButtons.Clear();
-    AddToolButton(ToolbarHost, "\\uE70F", "Кисть (B)", EditorTool.Brush);
-    AddToolButton(ToolbarHost, "\\uD83D\\uDCA7\\uFE0E", "Заливка (G)", EditorTool.Fill);
-    AddToolButton(ToolbarHost, "\\u26F6", "Выделение (V)", EditorTool.Select);
-    AddToolButton(ToolbarHost, "\\uE75C", "Ластик (E)", EditorTool.Eraser);
-    AddToolButton(ToolbarHost, "\\uE76D", "Пипетка (I)", EditorTool.Eyedropper);
+    AddToolButton(ToolbarHost, "\uE70F", "Кисть (B)", EditorTool.Brush);
+    AddToolButton(ToolbarHost, "💧︎", "Заливка (G)", EditorTool.Fill);
+    AddToolButton(ToolbarHost, "⌖", "Выделение (V)", EditorTool.Select);
+    AddToolButton(ToolbarHost, "\uE75C", "Ластик (E)", EditorTool.Eraser);
+    AddToolButton(ToolbarHost, "\uE76D", "Пипетка (I)", EditorTool.Eyedropper);
     ToolbarHost.Children.Add(new Border
     {
         Width = 24, Height = 1, Margin = new Thickness(0, 5, 0, 5),
