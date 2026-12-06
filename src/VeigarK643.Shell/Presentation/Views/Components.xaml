@@ -240,19 +240,7 @@
         </Setter>
     </Style>
 
-    <Style x:Key="Focus.HotkeyBadge" TargetType="{x:Type Border}">
-        <Setter Property="Background" Value="#FF171B24" />
-        <Setter Property="BorderBrush" Value="#FF343A46" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="4" />
-        <Setter Property="Padding" Value="4,1" />
-        <Setter Property="VerticalAlignment" Value="Center" />
-        <Setter Property="TextElement.Foreground" Value="{StaticResource Focus.Text}" />
-        <Setter Property="TextElement.FontFamily" Value="{StaticResource Focus.Font.Mono}" />
-        <Setter Property="TextElement.FontSize" Value="9.5" />
-        <Setter Property="SnapsToDevicePixels" Value="True" />
-    </Style>
-    <Style x:Key="Focus.HotkeyBadge" TargetType="{x:Type Border}">
+        <Style x:Key="Focus.HotkeyBadge" TargetType="{x:Type Border}">
         <Setter Property="Background" Value="#FF171B24" />
         <Setter Property="BorderBrush" Value="#FF343A46" />
         <Setter Property="BorderThickness" Value="1" />
