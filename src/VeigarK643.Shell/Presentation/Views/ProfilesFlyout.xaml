@@ -1,0 +1,80 @@
+<!--
+  ============================================================================
+  Focus — Profiles flyout
+  ============================================================================
+  Replaces the shipping profile flyout (drag grip · colour dot · name · ⋯).
+  The ⋯ button opens a ContextMenu whose items are the real per-profile
+  actions (Настроить / Удалить). "Delete" is disabled when only one profile
+  exists — the rule lives in the ViewModel (`CanDelete`), not in the view.
+
+  DataContext contract (see CONTRACT.md → ProfilesModel):
+      Profiles           ObservableCollection   items: { Name, Brush, CanDelete }
+      ActiveProfile      object                 selected item (two-way)
+      RowMenuCommand     ICommand               parameter = item
+      OpenMenuCommand    ICommand
+      CreateCommand      ICommand               "+ Новый профиль"
+      EditCommand        ICommand               parameter = item
+      DeleteCommand      ICommand               parameter = item
+      CloseCommand       ICommand               Esc / click-away
+
+  Menu wiring: each row raises RowMenuCommand; the host opens a ContextMenu
+  positioned at the row. That keeps placement logic in one place instead of a
+  ContextMenu per row. (Alternatively bind a per-row ContextMenu — see
+  CONTRACT.md for the snippet; both use the same items.)
+  ============================================================================
+-->
+<UserControl x:Class="VeigarK643.Shell.Presentation.Views.ProfilesFlyout"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="236" HorizontalAlignment="Left" VerticalAlignment="Top">
+
+    <Border Style="{StaticResource Focus.Card}"
+            Effect="{StaticResource Focus.Shadow.Menu}"
+            Padding="6">
+
+        <StackPanel>
+
+            <!-- Header -->
+            <Grid Margin="6,4,6,6">
+                <TextBlock Text="Профили" Style="{StaticResource Focus.Text.Eyebrow}"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding ProfileCountLabel, FallbackValue=''}"
+                           Style="{StaticResource Focus.Text.Muted}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+
+            <!-- List -->
+            <ItemsControl ItemsSource="{Binding Profiles}"
+                          ItemTemplate="{StaticResource Focus.Row.Profile}"
+                          MaxHeight="320">
+                <ItemsControl.ItemContainerStyle>
+                    <Style TargetType="{x:Type ContentPresenter}">
+                        <Setter Property="Margin" Value="0,1" />
+                    </Style>
+                </ItemsControl.ItemContainerStyle>
+            </ItemsControl>
+
+            <!-- Empty state -->
+            <TextBlock Text="Профилей ещё нет."
+                       Margin="8,8,8,4">
+                <TextBlock.Style>
+                    <Style TargetType="{x:Type TextBlock}" BasedOn="{StaticResource Focus.Text.Muted}">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Profiles.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+
+            <!-- Create -->
+            <Separator Style="{StaticResource Focus.Separator}" Margin="4,6" />
+            <Button Content="+  Новый профиль"
+                    Style="{StaticResource Focus.Button}" Height="32"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding CreateCommand}" />
+        </StackPanel>
+    </Border>
+</UserControl>
