@@ -41,23 +41,54 @@ public partial class MainWindow : Window
         UpdateColorFromControls();
     }
 
+    private void HueBar_MouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (_hueBar is null) return;
+        _hueBar.CaptureMouse();
+        UpdateHueFromPoint(e.GetPosition(_hueBar));
+        e.Handled = true;
+    }
+
+    private void HueBar_MouseMove(object sender, MouseEventArgs e)
+    {
+        if (_hueBar is not null && e.LeftButton == MouseButtonState.Pressed)
+            UpdateHueFromPoint(e.GetPosition(_hueBar));
+    }
+
+    private void HueBar_MouseUp(object sender, MouseButtonEventArgs e) =>
+        _hueBar?.ReleaseMouseCapture();
+
+    private void UpdateHueFromPoint(Point point)
+    {
+        if (_hueBar is null) return;
+
+        double y = Math.Clamp(point.Y, 0, _hueBar.Height);
+        _selectedHue = Math.Clamp(y / _hueBar.Height * 360d, 0, 359.9);
+
+        UpdateHueBrush();
+        UpdateColorFromControls();
+    }
+
     private void UpdateColorFromControls()
     {
-        if (_hueSlider is null) return;
-        _selectedHue = _hueSlider.Value;
         SetCurrentColor(HsvToColor(_selectedHue, _selectedSaturation, _selectedValue));
     }
 
     private void UpdateHueBrush()
     {
-        if (_colorField is null || _colorField.Children.Count == 0) return;
-        if (_colorField.Children[0] is Rectangle hue)
+        if (_colorField is not null && _colorField.Children.Count > 0 &&
+            _colorField.Children[0] is Rectangle hue)
+        {
             hue.Fill = new SolidColorBrush(HsvToColor(_selectedHue, 1, 1));
+        }
+
+        SyncHueThumbPosition();
     }
 
     private void SetCurrentColor(Color color)
     {
         _currentColor = color;
+
         double saturation = ColorToSaturation(color);
         double value = Math.Max(color.R, Math.Max(color.G, color.B)) / 255d;
         if (saturation > 0.0001 && value > 0.0001)
@@ -68,8 +99,6 @@ public partial class MainWindow : Window
 
         _selectedValue = value;
         _selectedSaturation = saturation;
-        if (_hueSlider is not null && Math.Abs(_hueSlider.Value - _selectedHue) > 0.001)
-            _hueSlider.Value = _selectedHue;
 
         UpdateHueBrush();
         SyncColorThumbPosition();
@@ -84,6 +113,33 @@ public partial class MainWindow : Window
         double y = Math.Clamp((1 - _selectedValue) * _colorField.Height, 0, _colorField.Height);
         Canvas.SetLeft(_colorThumb, Math.Clamp(x - _colorThumb.Width / 2, 0, _colorField.Width - _colorThumb.Width));
         Canvas.SetTop(_colorThumb, Math.Clamp(y - _colorThumb.Height / 2, 0, _colorField.Height - _colorThumb.Height));
+    }
+
+    private void SyncHueThumbPosition()
+    {
+        if (_hueBar is null || _hueThumb is null) return;
+
+        double trackHeight = Math.Max(0, _hueBar.Height - _hueThumb.Height);
+        double y = Math.Clamp(_selectedHue / 360d * trackHeight, 0, trackHeight);
+        Canvas.SetLeft(_hueThumb, (_hueBar.Width - _hueThumb.Width) / 2);
+        Canvas.SetTop(_hueThumb, y);
+    }
+
+    private static LinearGradientBrush CreateHueSpectrumBrush()
+    {
+        LinearGradientBrush brush = new()
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1)
+        };
+        brush.GradientStops.Add(new GradientStop(Color.FromRgb(255, 0, 0), 0));
+        brush.GradientStops.Add(new GradientStop(Color.FromRgb(255, 255, 0), 1d / 6));
+        brush.GradientStops.Add(new GradientStop(Color.FromRgb(0, 255, 0), 2d / 6));
+        brush.GradientStops.Add(new GradientStop(Color.FromRgb(0, 255, 255), 3d / 6));
+        brush.GradientStops.Add(new GradientStop(Color.FromRgb(0, 0, 255), 4d / 6));
+        brush.GradientStops.Add(new GradientStop(Color.FromRgb(255, 0, 255), 5d / 6));
+        brush.GradientStops.Add(new GradientStop(Color.FromRgb(255, 0, 0), 1));
+        return brush;
     }
 
     private static double ColorToHue(Color color)

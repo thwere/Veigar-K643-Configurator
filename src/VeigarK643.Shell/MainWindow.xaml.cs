@@ -107,7 +107,8 @@ public partial class MainWindow : Window
     private StackPanel? _recentColorsPanel;
     private StackPanel? _groupManagerContent;
     private TextBlock? _colorHintText;
-    private Slider? _hueSlider;
+    private Canvas? _hueBar;
+    private Border? _hueThumb;
     private double _selectedHue;
     private double _selectedValue = 1;
     private double _selectedSaturation = 1;

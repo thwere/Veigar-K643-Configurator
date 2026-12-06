@@ -231,30 +231,46 @@ public partial class MainWindow : Window
         Grid.SetColumn(_colorField, 0);
         paletteGrid.Children.Add(_colorField);
 
-        _hueSlider = new Slider
+        _hueBar = new Canvas
         {
-            Minimum = 0,
-            Maximum = 359.9,
-            Value = 0,
-            Orientation = Orientation.Vertical,
             Width = 20,
             Height = 132,
-            VerticalAlignment = VerticalAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            IsMoveToPointEnabled = true,
-            IsDirectionReversed = true,
-            LargeChange = 30,
-            SmallChange = 1,
-            ToolTip = "Оттенок",
-            Style = (Style)FindResource("Focus.HueSlider")
+            Background = Brushes.Transparent,
+            ClipToBounds = true,
+            Clip = new RectangleGeometry(new Rect(0, 0, 20, 132), 9, 9),
+            ToolTip = "Оттенок"
         };
-        _hueSlider.ValueChanged += (_, _) =>
+        Rectangle hueSpectrum = new()
         {
-            UpdateHueBrush();
-            UpdateColorFromControls();
+            Width = 20,
+            Height = 132,
+            Fill = CreateHueSpectrumBrush(),
+            IsHitTestVisible = false
         };
-        Grid.SetColumn(_hueSlider, 2);
-        paletteGrid.Children.Add(_hueSlider);
+        _hueThumb = new Border
+        {
+            Width = 22,
+            Height = 8,
+            Background = new SolidColorBrush(Color.FromRgb(244, 245, 248)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(89, 97, 112)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(4),
+            IsHitTestVisible = false,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                BlurRadius = 3,
+                ShadowDepth = 0,
+                Opacity = 0.55,
+                Color = Colors.Black
+            }
+        };
+        _hueBar.Children.Add(hueSpectrum);
+        _hueBar.Children.Add(_hueThumb);
+        _hueBar.MouseLeftButtonDown += HueBar_MouseDown;
+        _hueBar.MouseMove += HueBar_MouseMove;
+        _hueBar.MouseLeftButtonUp += HueBar_MouseUp;
+        Grid.SetColumn(_hueBar, 2);
+        paletteGrid.Children.Add(_hueBar);
 
         _inspectorViewModel.ColorPickerContent = paletteGrid;
         GroupsItemsControl.AllowDrop = true;
