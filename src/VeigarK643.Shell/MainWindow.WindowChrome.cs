@@ -19,6 +19,7 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 
 using VeigarK643.Shell.Presentation;
+using VeigarK643.Shell.Presentation.Views;
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window
@@ -27,41 +28,79 @@ public partial class MainWindow : Window
         Presentation.ControlFactory.RoundedToolbarButtonTemplate(radius);
 
     private void UpdateProfileButton()
+{
+    if (_shellViewModel is null) return;
+    _shellViewModel.ProfileName = _activeProfileName;
+    _shellViewModel.ProfileBrush = BrushFrom(_activeProfileColor);
+}
+
+    private void ShowModal(string title, UIElement body, params (string Text, Action Action)[] actions)
+{
+    Grid grid = new();
+    grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(48) });
+    grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+    grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(54) });
+    Border card = new()
     {
-        if (_profileButton is not null)
+        Width = 360, MaxHeight = 440,
+        Background = BrushFrom(AppTheme.Colors.CardBackground),
+        BorderBrush = BrushFrom(AppTheme.Colors.CardBorder), BorderThickness = new Thickness(1),
+        CornerRadius = new CornerRadius(AppTheme.Radii.Large), Padding = new Thickness(20),
+        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+        Child = grid
+    };
+    TextBlock modalTitle = CreateHeadingText(title);
+    modalTitle.Foreground = BrushFrom(AppTheme.Colors.TextTitle);
+    modalTitle.VerticalAlignment = VerticalAlignment.Center;
+    modalTitle.HorizontalAlignment = HorizontalAlignment.Center;
+    modalTitle.TextAlignment = TextAlignment.Center;
+    grid.Children.Add(modalTitle);
+    Border bodyBorder = new() { Child = body, Margin = new Thickness(0, 8, 0, 8) };
+    Grid.SetRow(bodyBorder, 1);
+    grid.Children.Add(bodyBorder);
+    StackPanel footer = new()
+    {
+        Orientation = Orientation.Horizontal,
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center
+    };
+    foreach (var action in actions)
+    {
+        Button button = CreatePanelButton(action.Text);
+        button.MinWidth = 100;
+        button.Margin = new Thickness(5, 0, 5, 0);
+        button.Template = RoundedToolbarButtonTemplate(10);
+        if (string.Equals(action.Text, "Удалить", StringComparison.OrdinalIgnoreCase))
         {
-            StackPanel content = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8,0,8,0) };
-            content.Children.Add(new Ellipse { Width = 10, Height = 10, Fill = BrushFrom(_activeProfileColor), Margin = new Thickness(0,0,8,0), VerticalAlignment = VerticalAlignment.Center });
-            content.Children.Add(new TextBlock { Text = _activeProfileName, Foreground = BrushFrom(AppTheme.Colors.TextPrimary), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 120 });
-
-            _profileButton.Content = content;
-            _profileButton.ToolTip = null;
-            _profileButton.Width = 196;
+            button.Background = BrushFrom(AppTheme.Colors.DeleteBackground);
+            button.Foreground = Brushes.White;
         }
+        button.Click += (_, _) => action.Action();
+        footer.Children.Add(button);
     }
+    Grid.SetRow(footer, 2);
+    grid.Children.Add(footer);
+    ModalContentHost.Content = card;
+    ModalOverlay.Visibility = Visibility.Visible;
+}
 
-    private void ShowModal(string title,UIElement body,params (string Text,Action Action)[] actions)
+    private void ShowConfirmDialog(string title, string message, string confirmText,
+        Action confirm, Action cancel, bool destructive = true)
     {
-        ModalOverlay.Children.Clear();Grid grid=new();grid.RowDefinitions.Add(new RowDefinition{Height=new GridLength(48)});grid.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});grid.RowDefinitions.Add(new RowDefinition{Height=new GridLength(54)});
-        Border card=new(){Width=360,MaxHeight=440,Background=BrushFrom(AppTheme.Colors.CardBackground),BorderBrush=BrushFrom(AppTheme.Colors.CardBorder),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(AppTheme.Radii.Large),Padding=new Thickness(20),HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Child=grid};
-        TextBlock modalTitle = CreateHeadingText(title);
-        modalTitle.Foreground = BrushFrom(AppTheme.Colors.TextTitle);
-        modalTitle.VerticalAlignment = VerticalAlignment.Center;
-        modalTitle.HorizontalAlignment = HorizontalAlignment.Center;
-        modalTitle.TextAlignment = TextAlignment.Center;
-        grid.Children.Add(modalTitle);
-        Border bodyBorder=new(){Child=body,Margin=new Thickness(0,8,0,8)};Grid.SetRow(bodyBorder,1);grid.Children.Add(bodyBorder);
-        StackPanel footer=new(){Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center};
-        foreach(var action in actions){Button button=CreatePanelButton(action.Text);button.MinWidth=100;button.Margin=new Thickness(5,0,5,0);button.Template=RoundedToolbarButtonTemplate(10);if(string.Equals(action.Text,"Удалить",StringComparison.OrdinalIgnoreCase)){button.Background=BrushFrom(AppTheme.Colors.DeleteBackground);button.Foreground=Brushes.White;}button.Click+=(_,_)=>action.Action();footer.Children.Add(button);}
-        Grid.SetRow(footer,2);grid.Children.Add(footer);ModalOverlay.Children.Add(card);ModalOverlay.Visibility=Visibility.Visible;
+        ConfirmDialogViewModel viewModel = new(
+            title, message, confirmText, "Отмена", destructive,
+            () => { CloseModal(); confirm(); },
+            () => { CloseModal(); cancel(); });
+        ModalContentHost.Content = new ConfirmDialog { DataContext = viewModel };
+        ModalOverlay.Visibility = Visibility.Visible;
     }
 
     private void CloseModal()
-    {
-        ModalOverlay.Visibility = Visibility.Collapsed;
-        ModalOverlay.Children.Clear();
-        Focus();
-    }
+{
+    ModalContentHost.Content = null;
+    ModalOverlay.Visibility = Visibility.Collapsed;
+    Focus();
+}
 
     private void ReleasePointer()
     {
@@ -79,16 +118,11 @@ public partial class MainWindow : Window
     private void ToolsPanelToggle_Click(object sender, RoutedEventArgs e) => SetToolsPanelOpen(!_toolsPanelIsOpen);
 
     private void SetToolsPanelOpen(bool isOpen)
-    {
-        _toolsPanelIsOpen = isOpen;
-        ToolsPanel.BeginAnimation(WidthProperty, new System.Windows.Media.Animation.DoubleAnimation
-        {
-            To = _toolsPanelIsOpen ? 280 : 0,
-            Duration = TimeSpan.FromMilliseconds(220),
-            EasingFunction = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseInOut }
-        });
-        ToolsPanelToggleGlyph.Text = _toolsPanelIsOpen ? ">" : "<";
-    }
+{
+    _toolsPanelIsOpen = isOpen;
+    ToolsPanel.Visibility = Visibility.Visible;
+    ToolsPanel.Opacity = isOpen ? 1 : 0.96;
+}
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();

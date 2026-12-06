@@ -17,6 +17,8 @@ using System.Windows.Media;
 using Microsoft.Win32;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using System.Windows.Data;
+using VeigarK643.Shell.Presentation.Views;
 
 namespace VeigarK643.Shell;
 
@@ -46,7 +48,7 @@ public partial class MainWindow : Window
         MaxDepth = 16
     };
     private const int MaxGroupsPerProfile = 15;
-    private readonly List<Button> _toolButtons = new();
+    private readonly List<ToggleButton> _toolButtons = new();
     private readonly string _profilesDirectory = IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VeigarConfig", "Profiles");
     private readonly string _profileOrderPath = IOPath.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "VeigarConfig", "Profiles", "profiles.order");
     private readonly List<string> _profileOrder = new();
@@ -60,7 +62,7 @@ public partial class MainWindow : Window
     private bool _forceHardwareFrameOnNextTick;
     private string? _lastHardwareFrameSignature;
     private EditorTool _activeTool = EditorTool.Brush;
-    private Color _currentColor = Colors.Red;
+    private Color _currentColor = Color.FromRgb(109, 140, 255);
     private bool _toolsPanelIsOpen;
     private bool _isPointerDown;
     private bool _isMarquee;
@@ -77,7 +79,27 @@ public partial class MainWindow : Window
     private StackPanel? _colorSettingsSection;
     private Border? _groupSettingsPanel;
     private Button? _profileButton;
+    private ContentControl? _workspaceHost;
+    private StackPanel? _toolbarHost;
+    private Canvas? _keyGlowCanvas;
+    private Canvas? _selectionOverlayCanvas;
+    private Canvas? _keyPressOverlayCanvas;
+    private Canvas? _keyHitboxCanvas;
+    private ContentControl? _inspectorHost;
+    private Inspector? _inspectorView;
+    private TextBlock? _toolStatusText;
+    private TextBlock? _shortcutHintsText;
+    private Grid? _modalOverlay;
+    private ContentControl? _modalContentHost;
+    private ShellViewModel? _shellViewModel;
+    private InspectorViewModel? _inspectorViewModel;
+    private GroupEditor? _groupEditorView;
     private Popup? _profilesPopup;
+    private ProfilesFlyout? _profilesFlyoutView;
+    private ProfilesFlyoutViewModel? _profilesFlyoutViewModel;
+    private Point _profileDragStartPoint;
+    private ProfileItemViewModel? _profileDragSource;
+    private bool _profileDragWasStarted;
     private bool _strokeUndoPushed;
     private bool _isGroupRemapping;
     private EditorGroup? _remappingGroup;
@@ -85,13 +107,98 @@ public partial class MainWindow : Window
     private StackPanel? _recentColorsPanel;
     private StackPanel? _groupManagerContent;
     private TextBlock? _colorHintText;
-    private Slider? _saturationSlider;
+    private Canvas? _hueBar;
+    private Border? _hueThumb;
     private double _selectedHue;
     private double _selectedValue = 1;
+    private double _selectedSaturation = 1;
     private readonly DispatcherTimer _profileSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
     private const int ReconnectBurstAttempts = 8;
     private readonly DispatcherTimer _reconnectTimer = new() { Interval = TimeSpan.FromMilliseconds(600) };
     private readonly DispatcherTimer _hardwareUpdateTimer = new() { Interval = TimeSpan.FromMilliseconds(45) };
+
+
+    private ContentControl WorkspaceHost =>
+        _workspaceHost ?? throw new InvalidOperationException("AppShell WorkspaceHost has not been initialized.");
+    private StackPanel ToolbarHost =>
+        _toolbarHost ?? throw new InvalidOperationException("Workspace toolbar has not been initialized.");
+    private Canvas KeyGlowCanvas =>
+        _keyGlowCanvas ?? throw new InvalidOperationException("Keyboard glow canvas has not been initialized.");
+    private Canvas SelectionOverlayCanvas =>
+        _selectionOverlayCanvas ?? throw new InvalidOperationException("Keyboard selection canvas has not been initialized.");
+    private Canvas KeyPressOverlayCanvas =>
+        _keyPressOverlayCanvas ?? throw new InvalidOperationException("Physical key overlay canvas has not been initialized.");
+    private Canvas KeyHitboxCanvas =>
+        _keyHitboxCanvas ?? throw new InvalidOperationException("Keyboard hitbox canvas has not been initialized.");
+    private Inspector InspectorView =>
+        _inspectorView ?? throw new InvalidOperationException("Focus Inspector has not been initialized.");
+    private ContentControl InspectorHost =>
+        _inspectorHost ?? throw new InvalidOperationException("Focus Inspector host has not been initialized.");
+    private TextBlock ToolStatusText =>
+        _toolStatusText ?? throw new InvalidOperationException("Workspace status text has not been initialized.");
+    private TextBlock ShortcutHintsText =>
+        _shortcutHintsText ?? throw new InvalidOperationException("Workspace shortcut hint has not been initialized.");
+    private Grid ModalOverlay =>
+        _modalOverlay ?? throw new InvalidOperationException("Workspace modal overlay has not been initialized.");
+    private ContentControl ModalContentHost =>
+        _modalContentHost ?? throw new InvalidOperationException("Workspace modal host has not been initialized.");
+    private FrameworkElement ToolsPanel => InspectorView;
+
+    private ItemsControl GroupsItemsControl =>
+        FindBoundItemsControl(InspectorView, "Groups");
+
+    private ItemsControl ProfilesItemsControl =>
+        FindBoundItemsControl(_profilesFlyoutView ?? throw new InvalidOperationException("Profiles flyout has not been initialized."), "Profiles");
+
+    private T WorkspacePart<T>(string name) where T : class =>
+        WorkspaceHost.Template.FindName(name, WorkspaceHost) as T
+        ?? throw new InvalidOperationException($"Workspace template part '{name}' was not found.");
+
+    private static ItemsControl FindBoundItemsControl(DependencyObject root, string sourcePath)
+    {
+        foreach (ItemsControl control in FindVisualChildren<ItemsControl>(root))
+        {
+            Binding? binding = BindingOperations.GetBinding(control, ItemsControl.ItemsSourceProperty);
+            if (string.Equals(binding?.Path?.Path, sourcePath, StringComparison.Ordinal))
+                return control;
+        }
+
+        throw new InvalidOperationException($"ItemsControl bound to '{sourcePath}' was not found.");
+    }
+
+    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject root) where T : DependencyObject =>
+        FindVisualChildren<T>(root, new HashSet<DependencyObject>());
+
+    private static IEnumerable<T> FindVisualChildren<T>(
+        DependencyObject root,
+        HashSet<DependencyObject> visited) where T : DependencyObject
+    {
+        if (!visited.Add(root))
+            yield break;
+
+        if (root is T match)
+            yield return match;
+
+        if (root is Visual)
+        {
+            int visualCount = VisualTreeHelper.GetChildrenCount(root);
+            for (int index = 0; index < visualCount; index++)
+            {
+                DependencyObject child = VisualTreeHelper.GetChild(root, index);
+                foreach (T nested in FindVisualChildren<T>(child, visited))
+                    yield return nested;
+            }
+        }
+
+        foreach (object logicalChild in LogicalTreeHelper.GetChildren(root))
+        {
+            if (logicalChild is not DependencyObject child)
+                continue;
+
+            foreach (T nested in FindVisualChildren<T>(child, visited))
+                yield return nested;
+        }
+    }
 
     static MainWindow()
     {
@@ -102,8 +209,44 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
-        MinimizeGlyph.FontFamily = new FontFamily(Presentation.AppTheme.Fonts.Ui);
-        CloseGlyph.FontFamily = new FontFamily(Presentation.AppTheme.Fonts.Ui);
+
+        _workspaceHost = AppShellView.FindName("WorkspaceHost") as ContentControl
+            ?? throw new InvalidOperationException("AppShell.WorkspaceHost was not found.");
+
+        _shellViewModel = new ShellViewModel(ToggleProfilesFlyout,
+            () => WindowState = WindowState.Minimized,
+            Close);
+        AppShellView.DataContext = _shellViewModel;
+
+        _workspaceHost.Template = (ControlTemplate)FindResource("Focus.WorkspaceHostTemplate");
+        _workspaceHost.ApplyTemplate();
+
+        _toolbarHost = WorkspacePart<StackPanel>("ToolbarHost");
+        _keyGlowCanvas = WorkspacePart<Canvas>("KeyGlowCanvas");
+        _selectionOverlayCanvas = WorkspacePart<Canvas>("SelectionOverlayCanvas");
+        _keyPressOverlayCanvas = WorkspacePart<Canvas>("KeyPressOverlayCanvas");
+        _keyHitboxCanvas = WorkspacePart<Canvas>("KeyHitboxCanvas");
+        _inspectorHost = WorkspacePart<ContentControl>("InspectorHost");
+        _inspectorView = WorkspacePart<Inspector>("InspectorView");
+        _toolStatusText = WorkspacePart<TextBlock>("ToolStatusText");
+        _shortcutHintsText = WorkspacePart<TextBlock>("ShortcutHintsText");
+        _modalOverlay = WorkspacePart<Grid>("ModalOverlay");
+        _modalContentHost = WorkspacePart<ContentControl>("ModalContentHost");
+
+        _profileButton = FindVisualChildren<Button>(AppShellView).FirstOrDefault(button =>
+            string.Equals(
+                BindingOperations.GetBinding(button, Button.CommandProperty)?.Path?.Path,
+                "ToggleProfileMenuCommand",
+                StringComparison.Ordinal))
+            ?? throw new InvalidOperationException("AppShell profile button was not found.");
+
+        foreach (Button titleBarButton in FindVisualChildren<Button>(AppShellView))
+        {
+            string? commandPath = BindingOperations.GetBinding(titleBarButton, Button.CommandProperty)?.Path?.Path;
+            if (commandPath is "ToggleProfileMenuCommand" or "MinimizeCommand" or "CloseCommand")
+                System.Windows.Shell.WindowChrome.SetIsHitTestVisibleInChrome(titleBarButton, true);
+        }
+
         CreateKeyVisuals();
         BuildToolbar();
         BuildToolsPanel();

@@ -6,6 +6,9 @@
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceDictionary Source="Presentation/Theme.xaml" />
+                <ResourceDictionary Source="Presentation/Views/Theme.Tokens.xaml" />
+                <ResourceDictionary Source="Presentation/Views/Theme.Controls.xaml" />
+                <ResourceDictionary Source="Presentation/Views/Components.xaml" />
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </Application.Resources>

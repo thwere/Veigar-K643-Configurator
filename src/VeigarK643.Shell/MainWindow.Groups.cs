@@ -1,48 +1,176 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Diagnostics;
-using System.IO;
-using IOPath = System.IO.Path;
 using System.Linq;
-using System.Runtime.InteropServices;
-using System.Text.Json;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Interop;
 using System.Windows.Media;
-using Microsoft.Win32;
-using System.Windows.Shapes;
-using System.Windows.Threading;
-
 using VeigarK643.Shell.Presentation;
+using VeigarK643.Shell.Presentation.Views;
+
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window
 {
+    private Point _groupDragStartPoint;
+    private GroupListItemViewModel? _groupDragSource;
+
+    private bool IsGroupRemappingSessionActive =>
+        _isGroupRemapping &&
+        _groupEditorView is not null &&
+        ReferenceEquals(InspectorHost.Content, _groupEditorView);
+
     private void CommitGroupOrder(int sourceIndex, int targetIndex)
     {
-        if (sourceIndex < 0 || targetIndex < 0 || sourceIndex >= _groups.Count || targetIndex >= _groups.Count) return;
+        if (sourceIndex < 0 || targetIndex < 0 || sourceIndex >= _groups.Count || targetIndex >= _groups.Count ||
+            sourceIndex == targetIndex) return;
         EditorGroup moved = _groups[sourceIndex];
         _groups.RemoveAt(sourceIndex);
         _groups.Insert(targetIndex, moved);
         RenderSelection();
         ScheduleProfileSave();
+        RefreshInspectorGroups();
         ToolStatusText.Text = $"Приоритет группы «{moved.Name}» обновлён. Верхние группы главнее нижних.";
     }
 
-    private void AttachGroupDragDrop(StackPanel listHost, Grid row, TextBlock handle, EditorGroup group)
+    private void RefreshInspectorGroups()
     {
-        AttachAnimatedLocalReorder(
-            listHost,
-            row,
-            handle,
-            () => listHost.Children.OfType<Grid>().Where(item => item.Tag is EditorGroup).ToList(),
-            CommitGroupOrder);
+        if (_inspectorViewModel is null) return;
+        _inspectorViewModel.Groups.Clear();
+        foreach (EditorGroup group in _groups)
+            _inspectorViewModel.Groups.Add(new GroupListItemViewModel(group));
+        _inspectorViewModel.HasSelection = _selectedKeys.Count > 0;
     }
+
+    private void ShowGroupsManager()
+    {
+        if (_groupEditorView is not null)
+        {
+            ResetGroupRemapping(restoreGroupSelection: true);
+            InspectorHost.Content = InspectorView;
+            _groupEditorView = null;
+        }
+        else if (_isGroupRemapping || _remappingGroup is not null)
+        {
+            ResetGroupRemapping(restoreGroupSelection: true);
+        }
+
+        RefreshInspectorGroups();
+    }
+
+    private void GroupsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source) return;
+        if (FindVisualParent<Button>(source) is not null) return;
+        _groupDragSource = FindGroupItem(source);
+        _groupDragStartPoint = e.GetPosition(GroupsItemsControl);
+    }
+
+    private void GroupsList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (e.OriginalSource is not DependencyObject source || FindVisualParent<Button>(source) is not null)
+            return;
+        GroupListItemViewModel? item = FindGroupItem(source);
+        if (item is null || item.Group.Keys.Count == 0) return;
+        _selectedKeys.Clear();
+        _selectedKeys.UnionWith(item.Group.Keys);
+        RenderSelection();
+        ToolStatusText.Text = $"Выделена группа «{item.Group.Name}» ({item.Group.Keys.Count} клавиш).";
+    }
+
+    private void GroupsList_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed || _groupDragSource is null || _inspectorView is null)
+            return;
+        Point current = e.GetPosition(GroupsItemsControl);
+        if (Math.Abs(current.X - _groupDragStartPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(current.Y - _groupDragStartPoint.Y) < SystemParameters.MinimumVerticalDragDistance)
+            return;
+        GroupListItemViewModel source = _groupDragSource;
+        _groupDragSource = null;
+        DragDrop.DoDragDrop(GroupsItemsControl, source, DragDropEffects.Move);
+    }
+
+    private void GroupsList_DragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(typeof(GroupListItemViewModel)))
+        {
+            e.Effects = DragDropEffects.Move;
+            e.Handled = true;
+        }
+    }
+
+    private void GroupsList_Drop(object sender, DragEventArgs e)
+    {
+        if (_inspectorViewModel is null || e.Data.GetData(typeof(GroupListItemViewModel)) is not GroupListItemViewModel source ||
+            e.OriginalSource is not DependencyObject targetVisual) return;
+        GroupListItemViewModel? target = FindGroupItem(targetVisual);
+        if (target is null) return;
+        int from = _inspectorViewModel.Groups.IndexOf(source);
+        int to = _inspectorViewModel.Groups.IndexOf(target);
+        CommitGroupOrder(from, to);
+        e.Handled = true;
+    }
+
+    private static T? FindVisualParent<T>(DependencyObject? source) where T : DependencyObject
+    {
+        while (source is not null)
+        {
+            if (source is T match) return match;
+            source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+        }
+        return null;
+    }
+
+    private static GroupListItemViewModel? FindGroupItem(DependencyObject? source)
+    {
+        while (source is not null)
+        {
+            if (source is FrameworkElement element && element.DataContext is GroupListItemViewModel item)
+                return item;
+            source = VisualTreeHelper.GetParent(source);
+        }
+        return null;
+    }
+
+    private void ShowGroupContextMenu(GroupListItemViewModel item)
+    {
+        ContextMenu menu = CreateDarkContextMenu(new Button());
+        menu.PlacementTarget = InspectorView;
+        menu.Placement = PlacementMode.MousePoint;
+
+        MenuItem edit = new() { Header = "Настроить" };
+        edit.Click += (_, _) => ShowInlineGroupEditor(item.Group);
+        MenuItem remap = new() { Header = "Переназначить клавиши" };
+        remap.Click += (_, _) => ShowInlineGroupEditor(item.Group);
+        MenuItem delete = new() { Header = "Удалить" };
+        delete.Click += (_, _) =>
+        {
+            ShowConfirmDialog("УДАЛИТЬ ГРУППУ?",
+                $"Удалить группу «{item.Group.Name}»? Клавиши останутся с текущими цветами.",
+                "Удалить",
+                () =>
+                {
+                    PushUndoSnapshot();
+                    _groups.Remove(item.Group);
+                    RenderSelection();
+                    ScheduleProfileSave();
+                    ShowGroupsManager();
+                },
+                () => { });
+        };
+        menu.Items.Add(edit);
+        menu.Items.Add(remap);
+        menu.Items.Add(delete);
+        menu.IsOpen = true;
+    }
+
+    private static ContextMenu CreateDarkContextMenu(Button target) =>
+        Presentation.ControlFactory.CreateDarkContextMenu(target);
+
+    private static TextBox CreatePlaceholderTextBox(string placeholder, string value = "") =>
+        Presentation.ControlFactory.CreatePlaceholderTextBox(placeholder, value);
 
     private static void AttachAnimatedLocalReorder(
         StackPanel listHost,
@@ -225,12 +353,96 @@ public partial class MainWindow : Window
         host.Children.Insert(insertAt, movingRow);
     }
 
-    private bool IsGroupRemappingSessionActive =>
-        _isGroupRemapping &&
-        _remappingGroup is not null &&
-        _groupSettingsPanel is not null &&
-        _groupManagerContent is not null &&
-        _groupManagerContent.Children.Contains(_groupSettingsPanel);
+    private void ShowGroupEditor(EditorGroup? existing)
+    {
+        if (existing is null && _groups.Count >= MaxGroupsPerProfile)
+        {
+            ToolStatusText.Text = "Достигнут максимум: 15 групп клавиш в одном профиле.";
+            return;
+        }
+        if (existing is null && _selectedKeys.Count == 0)
+        {
+            ToolStatusText.Text = "Сначала выделите клавиши, которые нужно объединить в группу.";
+            return;
+        }
+
+        if (existing is not null)
+        {
+            _selectedKeys.Clear();
+            _selectedKeys.UnionWith(existing.Keys);
+            RenderSelection();
+        }
+
+        GroupEditorViewModel viewModel = new(
+            title: existing is null ? "Новая группа" : "Настройки группы",
+            name: existing?.Name ?? "Новая группа",
+            colorHex: existing?.ColorHex ?? AppTheme.Colors.Accent,
+            palette: AppTheme.Colors.SwatchPalette,
+            keyCount: _selectedKeys.Count,
+            save: (name, color) =>
+            {
+                if (_selectedKeys.Count == 0)
+                {
+                    ToolStatusText.Text = "Выберите хотя бы одну клавишу.";
+                    return;
+                }
+                PushUndoSnapshot();
+                if (existing is null)
+                {
+                    _groups.Add(new EditorGroup
+                    {
+                        Name = name,
+                        ColorHex = color,
+                        Keys = new System.Collections.Generic.HashSet<string>(_selectedKeys, StringComparer.Ordinal)
+                    });
+                }
+                else
+                {
+                    existing.Name = name;
+                    existing.ColorHex = color;
+                    existing.Keys = new System.Collections.Generic.HashSet<string>(_selectedKeys, StringComparer.Ordinal);
+                }
+                ResetGroupRemapping(restoreGroupSelection: false);
+                InspectorHost.Content = InspectorView;
+                _groupEditorView = null;
+                RenderSelection();
+                ScheduleProfileSave();
+                ShowGroupsManager();
+            },
+            cancel: () =>
+            {
+                ResetGroupRemapping(restoreGroupSelection: true);
+                InspectorHost.Content = InspectorView;
+                _groupEditorView = null;
+                ShowGroupsManager();
+            },
+            clearKeys: () =>
+            {
+                _selectedKeys.Clear();
+                RenderSelection();
+                UpdateGroupEditorKeyCount();
+            });
+
+        _groupEditorView = new GroupEditor
+        {
+            DataContext = viewModel,
+            Width = 264,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch
+        };
+        _isGroupRemapping = true;
+        _remappingGroup = existing;
+        InspectorHost.Content = _groupEditorView;
+        UpdateGroupEditorKeyCount();
+    }
+
+    private void UpdateGroupEditorKeyCount()
+    {
+        if (_groupEditorView?.DataContext is GroupEditorViewModel viewModel)
+            viewModel.KeysCountLabel = $"Клавиш в группе: {_selectedKeys.Count}";
+    }
+
+    private void ShowInlineGroupEditor(EditorGroup group) => ShowGroupEditor(group);
 
     private void ResetGroupRemapping(bool restoreGroupSelection)
     {
@@ -238,8 +450,6 @@ public partial class MainWindow : Window
         bool wasRemapping = _isGroupRemapping || group is not null;
         _isGroupRemapping = false;
         _remappingGroup = null;
-        if (!wasRemapping) return;
-
         _isPointerDown = false;
         _isMarquee = false;
         _lastPaintedKey = null;
@@ -248,100 +458,11 @@ public partial class MainWindow : Window
         _marquee = null;
         if (Mouse.Captured == KeyHitboxCanvas) Mouse.Capture(null);
 
-        if (restoreGroupSelection && group is not null && _groups.Contains(group))
+        if (wasRemapping && restoreGroupSelection && group is not null && _groups.Contains(group))
         {
             _selectedKeys.Clear();
             _selectedKeys.UnionWith(group.Keys);
             RenderSelection();
         }
     }
-
-    private void ShowGroupsManager()
-    {
-        if(_groupManagerContent is null)return;
-        // Rebuilding the manager also closes any inline editor and restores its saved key set.
-        ResetGroupRemapping(restoreGroupSelection:true);
-        _groupManagerContent.Visibility=Visibility.Visible;_groupManagerContent.Children.Clear();_groupSettingsPanel=null;
-        StackPanel content=new();
-        content.Children.Add(new TextBlock{Text="ГРУППЫ КЛАВИШ",Tag="Heading",Foreground=BrushFrom(AppTheme.Colors.TextSecondary),FontSize=10,Margin=new Thickness(0,0,0,4)});
-        content.Children.Add(new TextBlock{Text="Перетащите группу за значок: верхние группы имеют приоритет.",Foreground=BrushFrom(AppTheme.Colors.TextMuted),FontSize=9,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,7)});
-        if(_groups.Count==0)content.Children.Add(new TextBlock{Text="Групп пока нет. Выделите клавиши и нажмите «Новая группа».",Foreground=BrushFrom(AppTheme.Colors.TextMuted),FontSize=9,TextWrapping=TextWrapping.Wrap});
-        foreach(EditorGroup group in _groups.ToArray())
-        {
-            Grid row=new(){Height=38,Margin=new Thickness(0,2,0,2),Tag=group};
-            bool selected=group.Keys.Count>0&&group.Keys.All(_selectedKeys.Contains);
-            Button choose=new(){Background=selected?BrushFrom(AppTheme.Colors.ListActive):Brushes.Transparent,BorderThickness=new Thickness(0),HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new Thickness(27,0,42,0),Template=RoundedToolbarButtonTemplate(8),Cursor=Cursors.Hand,HorizontalAlignment=HorizontalAlignment.Stretch};
-            StackPanel label=new(){Orientation=Orientation.Horizontal,VerticalAlignment=VerticalAlignment.Center};
-            label.Children.Add(new Ellipse{Width=10,Height=10,Fill=BrushFrom(group.ColorHex),Margin=new Thickness(0,0,8,0)});
-            label.Children.Add(new TextBlock{Text=group.Name,Foreground=BrushFrom(AppTheme.Colors.TextPrimary),VerticalAlignment=VerticalAlignment.Center});
-            label.Children.Add(new TextBlock{Text=$"  {group.Keys.Count}",Foreground=BrushFrom(AppTheme.Colors.TextSecondary),VerticalAlignment=VerticalAlignment.Center});
-            choose.Content=label;choose.Click+=(_,_)=>{ResetGroupRemapping(restoreGroupSelection:false);_selectedKeys.Clear();_selectedKeys.UnionWith(group.Keys);RenderSelection();ToolStatusText.Text=$"Выделена группа «{group.Name}» ({group.Keys.Count} клавиш).";ShowGroupsManager();};
-            row.Children.Add(choose);
-            TextBlock dragHandle=new(){Text="⠿",FontFamily=new FontFamily(AppTheme.Fonts.Symbols),FontSize=17,Foreground=BrushFrom(AppTheme.Colors.DragHandle),Background=Brushes.Transparent,Width=20,TextAlignment=TextAlignment.Center,VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Left,Margin=new Thickness(5,0,0,0),Cursor=Cursors.SizeAll,ToolTip="Перетащить для изменения приоритета"};
-            Panel.SetZIndex(dragHandle,3);row.Children.Add(dragHandle);AttachGroupDragDrop(content,row,dragHandle,group);
-            Button more=new(){Content="⋯",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Background=Brushes.Transparent,BorderThickness=new Thickness(0),Template=RoundedToolbarButtonTemplate(14),Cursor=Cursors.Hand,Width=28,Height=28,HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(0,0,5,0)};
-            Panel.SetZIndex(more,2);row.Children.Add(more);
-            ContextMenu menu=CreateDarkContextMenu(more);
-            MenuItem edit=new(){Header="Настроить"};edit.Click+=(_,_)=>ShowInlineGroupEditor(group);
-            MenuItem delete=new(){Header="Удалить"};delete.Click+=(_,_)=>ShowModal("УДАЛИТЬ ГРУППУ?",new TextBlock{Text=$"Удалить группу «{group.Name}»? Клавиши останутся с текущими цветами.",Foreground=BrushFrom(AppTheme.Colors.TextPrimary),TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center},("Удалить",()=>{PushUndoSnapshot();_groups.Remove(group);RenderSelection();ScheduleProfileSave();CloseModal();ShowGroupsManager();}),("Отмена",CloseModal));
-            menu.Items.Add(edit);menu.Items.Add(delete);more.Click+=(_,_)=>menu.IsOpen=true;content.Children.Add(row);
-        }
-        Button add=CreatePanelButton("＋  Новая группа");add.Margin=new Thickness(0,9,0,0);add.Click+=(_,_)=>ShowGroupEditor(null);content.Children.Add(add);
-        Border frame=new(){Background=BrushFrom(AppTheme.Colors.PanelBackground),BorderBrush=BrushFrom(AppTheme.Colors.CardBorderSoft),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(AppTheme.Radii.Medium),Padding=new Thickness(10),Child=content,Margin=new Thickness(0,14,0,0)};
-        _groupManagerContent.Children.Add(frame);
-        if(!_toolsPanelIsOpen)SetToolsPanelOpen(true);
-    }
-
-    // Visual construction delegated to Presentation/ControlFactory.cs.
-    private static ContextMenu CreateDarkContextMenu(Button target) =>
-        Presentation.ControlFactory.CreateDarkContextMenu(target);
-
-    private void ShowGroupEditor(EditorGroup? existing)
-    {
-        if(_groups.Count>=MaxGroupsPerProfile){ToolStatusText.Text="Достигнут максимум: 15 групп клавиш в одном профиле.";return;}
-        if(_selectedKeys.Count==0){ToolStatusText.Text="Сначала выделите клавиши, которые нужно объединить в группу.";return;}
-        TextBlock warning=new(){Text="Название группы не должно превышать 30 символов.",Foreground=BrushFrom(AppTheme.Colors.Danger),FontSize=10,TextAlignment=TextAlignment.Center,Visibility=Visibility.Collapsed,Margin=new Thickness(0,5,0,0)};
-        TextBox name=CreatePlaceholderTextBox("Новая группа");name.MaxLength=30;name.TextChanged+=(_,_)=>warning.Visibility=name.Text.Length>=30?Visibility.Visible:Visibility.Collapsed;
-        string color=AppTheme.Colors.Accent;
-        StackPanel body=new();
-        body.Children.Add(new TextBlock{Text="Название",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,0,0,5)});body.Children.Add(name);body.Children.Add(warning);
-        body.Children.Add(new TextBlock{Text="Цвет группы",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,12,0,5)});body.Children.Add(BuildColorSwatches(value=>color=value,color));
-        ShowModal("СОЗДАТЬ ГРУППУ",body,("Создать",()=>{string groupName=name.Text.Trim();if(groupName.Length==0)groupName="Новая группа";PushUndoSnapshot();_groups.Add(new EditorGroup{Name=groupName,ColorHex=color,Keys=new HashSet<string>(_selectedKeys,StringComparer.Ordinal)});RenderSelection();ScheduleProfileSave();CloseModal();ShowGroupsManager();}),("Отмена",CloseModal));
-    }
-
-    private void ShowInlineGroupEditor(EditorGroup group)
-    {
-        if(_groupManagerContent is null)return;
-        ResetGroupRemapping(restoreGroupSelection:true);
-        if(_groupSettingsPanel is not null)_groupManagerContent.Children.Remove(_groupSettingsPanel);
-        StackPanel body=new(){Margin=new Thickness(10)};
-        body.Children.Add(new TextBlock{Text="НАСТРОЙКИ ГРУППЫ",Tag="Heading",Foreground=BrushFrom(AppTheme.Colors.TextPrimary),Margin=new Thickness(0,0,0,8)});
-        TextBlock warning=new(){Text="Название группы не должно превышать 30 символов.",Foreground=BrushFrom(AppTheme.Colors.Danger),FontSize=10,TextAlignment=TextAlignment.Center,Visibility=Visibility.Collapsed,Margin=new Thickness(0,5,0,0)};
-        TextBox name=CreatePlaceholderTextBox("Новая группа",group.Name);name.MaxLength=30;name.TextChanged+=(_,_)=>warning.Visibility=name.Text.Length>=30?Visibility.Visible:Visibility.Collapsed;
-        string color=group.ColorHex;
-        body.Children.Add(new TextBlock{Text="Название",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,0,0,5)});body.Children.Add(name);body.Children.Add(warning);
-        body.Children.Add(new TextBlock{Text="Цвет",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,9,0,4)});body.Children.Add(BuildColorSwatches(value=>color=value,color));
-        body.Children.Add(new TextBlock{Text="Клавиши группы выделены на схеме. Щёлкайте по клавишам, чтобы изменить состав.",Foreground=BrushFrom(AppTheme.Colors.TextSecondary),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,9,0,0)});
-        StackPanel actions=new(){Orientation=Orientation.Horizontal,Margin=new Thickness(0,10,0,0)};
-        Button save=CreatePanelButton("Сохранить");save.Width=120;
-        save.Click+=(_,_)=>{if(string.IsNullOrWhiteSpace(name.Text))name.Text="Новая группа";if(_selectedKeys.Count==0){ToolStatusText.Text="Выберите хотя бы одну клавишу.";return;}PushUndoSnapshot();group.Name=name.Text.Trim();group.ColorHex=color;group.Keys=new HashSet<string>(_selectedKeys,StringComparer.Ordinal);RenderSelection();ScheduleProfileSave();ShowGroupsManager();};
-        Button cancel=CreatePanelButton("Отмена");cancel.Width=90;cancel.Margin=new Thickness(8,0,0,0);cancel.Click+=(_,_)=>ShowGroupsManager();
-        actions.Children.Add(save);actions.Children.Add(cancel);body.Children.Add(actions);
-        _groupSettingsPanel=new Border{Background=BrushFrom(AppTheme.Colors.InputSurface),BorderBrush=BrushFrom(AppTheme.Colors.CardBorderSoft),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(AppTheme.Radii.Medium),Margin=new Thickness(0,7,0,0),ClipToBounds=true,Child=body};
-        _groupManagerContent.Children.Add(_groupSettingsPanel);
-        _isGroupRemapping=true;_remappingGroup=group;_selectedKeys.Clear();_selectedKeys.UnionWith(group.Keys);RenderSelection();
-        _groupSettingsPanel.Measure(new Size(Math.Max(200,_groupManagerContent.ActualWidth),double.PositiveInfinity));
-        double h=_groupSettingsPanel.DesiredSize.Height;_groupSettingsPanel.Height=0;
-        _groupSettingsPanel.BeginAnimation(FrameworkElement.HeightProperty,new System.Windows.Media.Animation.DoubleAnimation(0,h,TimeSpan.FromMilliseconds(180)){EasingFunction=new System.Windows.Media.Animation.CubicEase{EasingMode=System.Windows.Media.Animation.EasingMode.EaseOut}});
-    }
-
-    // Visual construction delegated to Presentation/ControlFactory.cs.
-    private static TextBox CreateRoundedTextBox(string text="") =>
-        Presentation.ControlFactory.CreateRoundedTextBox(text);
-
-    private static TextBox CreatePlaceholderTextBox(string placeholder,string value="") =>
-        Presentation.ControlFactory.CreatePlaceholderTextBox(placeholder, value);
-
-    private static ComboBox CreateDarkComboBox(IEnumerable<string> values,string selected) =>
-        Presentation.ControlFactory.CreateDarkComboBox(values, selected);
 }

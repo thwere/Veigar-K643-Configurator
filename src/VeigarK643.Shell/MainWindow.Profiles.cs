@@ -19,81 +19,233 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 
 using VeigarK643.Shell.Presentation;
+using VeigarK643.Shell.Presentation.Views;
 namespace VeigarK643.Shell;
 
 public partial class MainWindow : Window
 {
     private void ToggleProfilesFlyout()
+{
+    if (_profilesPopup?.IsOpen == true)
     {
-        if (_profilesPopup?.IsOpen == true) { _profilesPopup.IsOpen = false; return; }
-        SaveCurrentProfile();
-        StackPanel body = new() { Margin = new Thickness(10) };
-        string[] files = GetOrderedProfileFiles();
-        foreach (string file in files)
+        CloseProfilesFlyout();
+        return;
+    }
+
+    SaveCurrentProfile();
+    _profilesFlyoutViewModel = new ProfilesFlyoutViewModel(
+        rowMenu: ShowProfileRowMenu,
+        create: () =>
+        {
+            CloseProfilesFlyout();
+            ShowProfileEditor(null, null);
+        },
+        import: ImportProfileFromFile,
+        export: ExportActiveProfile,
+        edit: item =>
+        {
+            CloseProfilesFlyout();
+            ShowProfileEditor(item.Data, item.FilePath);
+        },
+        delete: DeleteProfile,
+        close: CloseProfilesFlyout);
+
+    RefreshProfilesFlyoutItems();
+    _profilesFlyoutView = new ProfilesFlyout { DataContext = _profilesFlyoutViewModel };
+    _profilesFlyoutView.PreviewMouseLeftButtonDown += ProfilesList_PreviewMouseLeftButtonDown;
+    _profilesFlyoutView.PreviewMouseLeftButtonUp += ProfilesList_PreviewMouseLeftButtonUp;
+    _profilesFlyoutView.PreviewMouseMove += ProfilesList_PreviewMouseMove;
+    ProfilesItemsControl.AllowDrop = true;
+    ProfilesItemsControl.DragOver += ProfilesList_DragOver;
+    ProfilesItemsControl.Drop += ProfilesList_Drop;
+
+    Popup popup = new()
+    {
+        PlacementTarget = _profileButton,
+        Placement = PlacementMode.Bottom,
+        VerticalOffset = 6,
+        HorizontalOffset = -54,
+        AllowsTransparency = true,
+        PopupAnimation = PopupAnimation.Slide,
+        StaysOpen = false,
+        Child = _profilesFlyoutView
+    };
+    _profilesPopup = popup;
+    popup.Closed += (_, _) =>
+    {
+        if (!ReferenceEquals(_profilesPopup, popup)) return;
+        _profilesPopup = null;
+        _profilesFlyoutView = null;
+        _profilesFlyoutViewModel = null;
+    };
+    popup.IsOpen = true;
+}
+
+private void CloseProfilesFlyout()
+{
+    Popup? popup = _profilesPopup;
+    _profilesPopup = null;
+    _profilesFlyoutView = null;
+    _profilesFlyoutViewModel = null;
+    if (popup is not null) popup.IsOpen = false;
+}
+
+private void RefreshProfilesFlyoutItems()
+{
+    if (_profilesFlyoutViewModel is null) return;
+    _profilesFlyoutViewModel.Profiles.Clear();
+    string[] files = GetOrderedProfileFiles();
+    foreach (string file in files)
+    {
+        try
+        {
+            EditorProfileData data = ReadProfileFile(file);
+            _profilesFlyoutViewModel.Profiles.Add(new ProfileItemViewModel(data, file, files.Length > 1));
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine("Profile flyout: " + ex.Message);
+        }
+    }
+}
+
+private ProfileItemViewModel? FindProfileItem(DependencyObject? source)
+{
+    while (source is not null)
+    {
+        if (source is FrameworkElement element && element.DataContext is ProfileItemViewModel item)
+            return item;
+        source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+    }
+    return null;
+}
+
+private void ProfilesList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+{
+    if (e.OriginalSource is not DependencyObject source || FindVisualParent<Button>(source) is not null)
+        return;
+    _profileDragSource = FindProfileItem(source);
+    _profileDragStartPoint = e.GetPosition(ProfilesItemsControl);
+    _profileDragWasStarted = false;
+}
+
+private void ProfilesList_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+{
+    if (_profileDragWasStarted)
+    {
+        _profileDragWasStarted = false;
+        _profileDragSource = null;
+        return;
+    }
+    if (e.OriginalSource is not DependencyObject source || FindVisualParent<Button>(source) is not null)
+        return;
+    ProfileItemViewModel? item = FindProfileItem(source);
+    if (item is null) return;
+    if (!SaveCurrentProfile()) return;
+    LoadProfile(item.FilePath);
+    CloseProfilesFlyout();
+}
+
+private void ProfilesList_PreviewMouseMove(object sender, MouseEventArgs e)
+{
+    if (e.LeftButton != MouseButtonState.Pressed || _profileDragSource is null || _profilesFlyoutView is null)
+        return;
+    Point current = e.GetPosition(ProfilesItemsControl);
+    if (Math.Abs(current.X - _profileDragStartPoint.X) < SystemParameters.MinimumHorizontalDragDistance &&
+        Math.Abs(current.Y - _profileDragStartPoint.Y) < SystemParameters.MinimumVerticalDragDistance)
+        return;
+    ProfileItemViewModel source = _profileDragSource;
+    _profileDragSource = null;
+    _profileDragWasStarted = true;
+    DragDrop.DoDragDrop(ProfilesItemsControl, source, DragDropEffects.Move);
+}
+
+private void ProfilesList_DragOver(object sender, DragEventArgs e)
+{
+    if (!e.Data.GetDataPresent(typeof(ProfileItemViewModel))) return;
+    e.Effects = DragDropEffects.Move;
+    e.Handled = true;
+}
+
+private void ProfilesList_Drop(object sender, DragEventArgs e)
+{
+    if (_profilesFlyoutViewModel is null ||
+        e.Data.GetData(typeof(ProfileItemViewModel)) is not ProfileItemViewModel source ||
+        e.OriginalSource is not DependencyObject targetVisual) return;
+    ProfileItemViewModel? target = FindProfileItem(targetVisual);
+    if (target is null) return;
+
+    string sourceName = IOPath.GetFileNameWithoutExtension(source.FilePath);
+    string targetName = IOPath.GetFileNameWithoutExtension(target.FilePath);
+    int from = _profileOrder.FindIndex(name => string.Equals(name, sourceName, StringComparison.OrdinalIgnoreCase));
+    int to = _profileOrder.FindIndex(name => string.Equals(name, targetName, StringComparison.OrdinalIgnoreCase));
+    CommitProfileOrder(from, to);
+    RefreshProfilesFlyoutItems();
+    e.Handled = true;
+}
+
+private void ShowProfileRowMenu(ProfileItemViewModel item)
+{
+    ContextMenu menu = CreateDarkContextMenu(new Button());
+    menu.PlacementTarget = (UIElement?)_profilesFlyoutView ?? _profileButton;
+    menu.Placement = PlacementMode.MousePoint;
+    MenuItem configure = new()
+    {
+        Header = "Настроить",
+        Command = _profilesFlyoutViewModel?.EditCommand,
+        CommandParameter = item
+    };
+    MenuItem remove = new()
+    {
+        Header = "Удалить",
+        IsEnabled = item.CanDelete,
+        Command = _profilesFlyoutViewModel?.DeleteCommand,
+        CommandParameter = item
+    };
+    menu.Items.Add(configure);
+    menu.Items.Add(remove);
+    menu.IsOpen = true;
+}
+
+private void DeleteProfile(ProfileItemViewModel item)
+{
+    if (!item.CanDelete)
+    {
+        ToolStatusText.Text = "Последний профиль удалить нельзя.";
+        return;
+    }
+
+    CloseProfilesFlyout();
+    string file = item.FilePath;
+    bool active = string.Equals(IOPath.GetFullPath(file), IOPath.GetFullPath(ProfilePath(_activeProfileName)),
+        StringComparison.OrdinalIgnoreCase);
+    string orderName = IOPath.GetFileNameWithoutExtension(file);
+    ShowConfirmDialog("УДАЛИТЬ ПРОФИЛЬ?",
+        $"Удалить профиль «{item.Name}»? Это действие нельзя отменить.",
+        "Удалить",
+        () =>
         {
             try
             {
-                EditorProfileData data = ReadProfileFile(file);
-                bool active = string.Equals(IOPath.GetFullPath(file), IOPath.GetFullPath(ProfilePath(_activeProfileName)), StringComparison.OrdinalIgnoreCase);
-                string profileOrderName = IOPath.GetFileNameWithoutExtension(file);
-                Grid row = new() { Height=40, Margin=new Thickness(0,2,0,2), Tag=profileOrderName };
-                Button choose = new()
+                if (active)
                 {
-                    Background=active ? BrushFrom(AppTheme.Colors.ListActive) : Brushes.Transparent, BorderThickness=new Thickness(0),
-                    HorizontalContentAlignment=HorizontalAlignment.Left, Padding=new Thickness(28,0,42,0),
-                    Cursor=Cursors.Hand, Template=RoundedToolbarButtonTemplate(18),
-                    HorizontalAlignment=HorizontalAlignment.Stretch
-                };
-                StackPanel label = new() { Orientation=Orientation.Horizontal, VerticalAlignment=VerticalAlignment.Center };
-                label.Children.Add(new Ellipse { Width=10, Height=10, Fill=BrushFrom(data.ColorHex), Margin=new Thickness(0,0,9,0) });
-                label.Children.Add(new TextBlock { Text=data.Name, Foreground=BrushFrom(AppTheme.Colors.TextPrimary), VerticalAlignment=VerticalAlignment.Center });
-                choose.Content=label;
-                choose.Click += (_,_) =>
-                {
-                    if (!SaveCurrentProfile()) return;
-                    LoadProfile(file);
-                    _profilesPopup!.IsOpen = false;
-                    _profilesPopup = null;
-                };
-                row.Children.Add(choose);
-                TextBlock dragHandle = new() { Text="⠿", FontFamily=new FontFamily(AppTheme.Fonts.Symbols), FontSize=17, Foreground=BrushFrom(AppTheme.Colors.DragHandle), Background=Brushes.Transparent, Width=20, TextAlignment=TextAlignment.Center, VerticalAlignment=VerticalAlignment.Center, HorizontalAlignment=HorizontalAlignment.Left, Margin=new Thickness(5,0,0,0), Cursor=Cursors.SizeAll, ToolTip="Перетащить для изменения порядка запуска" };
-                Panel.SetZIndex(dragHandle,3); row.Children.Add(dragHandle);
-                AttachProfileDragDrop(body,row,dragHandle);
-                Button more = new()
-                {
-                    Content="⋯", Foreground=BrushFrom(AppTheme.Colors.IconMuted), Background=Brushes.Transparent,
-                    BorderThickness=new Thickness(0), Template=RoundedToolbarButtonTemplate(14),
-                    Cursor=Cursors.Hand, Width=28, Height=28, HorizontalAlignment=HorizontalAlignment.Right,
-                    VerticalAlignment=VerticalAlignment.Center, Margin=new Thickness(0,0,6,0)
-                };
-                Panel.SetZIndex(more,2); row.Children.Add(more);
-                ContextMenu menu = CreateDarkContextMenu(more);
-                MenuItem configure = new() { Header="Настроить" };
-                configure.Click += (_,_) => { _profilesPopup!.IsOpen=false; _profilesPopup=null; ShowProfileEditor(data,file); };
-                MenuItem remove = new() { Header="Удалить" };
-                remove.Click += (_,_) =>
-                {
-                    int count=Directory.GetFiles(_profilesDirectory,"*.json").Length;
-                    if(count<=1){ToolStatusText.Text="Последний профиль удалить нельзя.";return;}
-                    _profilesPopup!.IsOpen=false;_profilesPopup=null;
-                    ShowModal("ПОДТВЕРДИТЕ УДАЛЕНИЕ",new TextBlock{Text=$"Удалить профиль «{data.Name}»? Это действие нельзя отменить.",Foreground=BrushFrom(AppTheme.Colors.TextPrimary),TextWrapping=TextWrapping.Wrap,TextAlignment=TextAlignment.Center},
-                        ("Удалить",()=>{if(active){string? next=GetOrderedProfileFiles().FirstOrDefault(path=>!string.Equals(IOPath.GetFullPath(path),IOPath.GetFullPath(file),StringComparison.OrdinalIgnoreCase));if(next is not null)LoadProfile(next);}File.Delete(file);_profileOrder.RemoveAll(name=>string.Equals(name,profileOrderName,StringComparison.OrdinalIgnoreCase));SaveProfileOrder();CloseModal();ToggleProfilesFlyout();}),
-                        ("Отмена",()=>{CloseModal();ToggleProfilesFlyout();}));
-                };
-                menu.Items.Add(configure); menu.Items.Add(remove); more.Click += (_,_) => menu.IsOpen=true;
-                body.Children.Add(row);
+                    string? next = GetOrderedProfileFiles().FirstOrDefault(path =>
+                        !string.Equals(IOPath.GetFullPath(path), IOPath.GetFullPath(file), StringComparison.OrdinalIgnoreCase));
+                    if (next is not null) LoadProfile(next);
+                }
+                File.Delete(file);
+                _profileOrder.RemoveAll(name => string.Equals(name, orderName, StringComparison.OrdinalIgnoreCase));
+                SaveProfileOrder();
+                ToggleProfilesFlyout();
             }
-            catch(Exception ex){Debug.WriteLine("Profile list: "+ex.Message);}
-        }
-        Button create=CreatePanelButton("＋");create.FontSize=24;create.Height=42;create.Margin=new Thickness(0,4,0,4);create.ToolTip="Создать новый профиль";create.Template=RoundedToolbarButtonTemplate(10);create.Click+=(_,_)=>{_profilesPopup!.IsOpen=false;_profilesPopup=null;ShowProfileEditor(null,null);};body.Children.Add(create);
-        body.Children.Add(new TextBlock{Text="Перетащите профиль за значок, чтобы изменить порядок. Верхний профиль загружается первым при запуске.",Foreground=BrushFrom(AppTheme.Colors.TextMuted),FontSize=9,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,7)});
-        body.Children.Add(new Border{Height=1,Background=BrushFrom(AppTheme.Colors.Divider),Margin=new Thickness(0,8,0,8)});
-        Button import=CreatePanelButton("Импорт");import.Height=34;import.Template=RoundedToolbarButtonTemplate(10);import.Margin=new Thickness(0,0,0,2);import.Click+=(_,_)=>ImportProfileFromFile();body.Children.Add(import);
-        Button export=CreatePanelButton("Экспорт");export.Height=34;export.Template=RoundedToolbarButtonTemplate(10);export.Margin=new Thickness(0,0,0,2);export.Click+=(_,_)=>ExportActiveProfile();body.Children.Add(export);
-        Border card=new(){Width=250,MaxHeight=420,Background=BrushFrom(AppTheme.Colors.CardBackground),BorderThickness=new Thickness(0),CornerRadius=new CornerRadius(AppTheme.Radii.Card),Child=new ScrollViewer{Content=body,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}};
-        _profilesPopup=new Popup{PlacementTarget=_profileButton,Placement=PlacementMode.Bottom,VerticalOffset=6,HorizontalOffset=-54,AllowsTransparency=true,PopupAnimation=PopupAnimation.Slide,StaysOpen=false,Child=card};
-        _profilesPopup.Closed+=(_,_)=>_profilesPopup=null;_profilesPopup.IsOpen=true;
-    }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Profile delete failed: " + ex.Message);
+                ToolStatusText.Text = "Не удалось удалить профиль.";
+            }
+        },
+        ToggleProfilesFlyout);
+}
 
     private void ImportProfileFromFile()
     {
@@ -137,110 +289,116 @@ public partial class MainWindow : Window
         }
     }
 
-    private void ShowProfileEditor(EditorProfileData? existing,string? oldPath)
+    private void ShowProfileEditor(EditorProfileData? existing, string? oldPath)
+{
+    string title = existing is null ? "Новый профиль" : "Изменить профиль";
+    ProfileEditorViewModel viewModel = new(
+        title: title,
+        name: existing?.Name ?? string.Empty,
+        colorHex: existing?.ColorHex ?? AppTheme.Colors.Accent,
+        palette: AppTheme.Colors.SwatchPalette,
+        save: (name, color) => CommitProfileEditor(existing, oldPath, name, color),
+        cancel: () =>
+        {
+            CloseModal();
+            ToggleProfilesFlyout();
+        });
+
+    ModalContentHost.Content = new ProfileEditor { DataContext = viewModel };
+    ModalOverlay.Visibility = Visibility.Visible;
+}
+
+private void CommitProfileEditor(EditorProfileData? existing, string? oldPath, string profileName, string color)
+{
+    string newPath = ProfilePath(profileName);
+    if (existing is null && File.Exists(newPath))
     {
-        TextBlock warning=new(){Text="Название профиля не должно превышать 30 символов.",Foreground=BrushFrom(AppTheme.Colors.Danger),FontSize=10,TextAlignment=TextAlignment.Center,Visibility=Visibility.Collapsed,Margin=new Thickness(0,5,0,0)};
-        TextBox name=CreatePlaceholderTextBox("Новый профиль",existing?.Name??"");name.MaxLength=30;name.TextChanged+=(_,_)=>warning.Visibility=name.Text.Length>=30?Visibility.Visible:Visibility.Collapsed;
-        _dialogColor=existing?.ColorHex??AppTheme.Colors.Accent;StackPanel colors=BuildColorSwatches(value=>_dialogColor=value,_dialogColor);
-        StackPanel body=new();body.Children.Add(new TextBlock{Text="Название профиля",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,0,0,5)});body.Children.Add(name);body.Children.Add(warning);
-        body.Children.Add(new TextBlock{Text="Цвет профиля",Foreground=BrushFrom(AppTheme.Colors.IconMuted),Margin=new Thickness(0,12,0,5)});colors.HorizontalAlignment=HorizontalAlignment.Center;body.Children.Add(colors);
-        ShowModal(existing is null ? "СОЗДАТЬ ПРОФИЛЬ" : "НАСТРОЙКА ПРОФИЛЯ", body,
-            (existing is null ? "Создать" : "Сохранить", () =>
-            {
-                string profileName = name.Text.Trim();
-                if (profileName.Length == 0) profileName = "Новый профиль";
-                string newPath = ProfilePath(profileName);
-
-                if (existing is null && File.Exists(newPath))
-                {
-                    ToolStatusText.Text = "Профиль с таким названием уже существует.";
-                    return;
-                }
-                if (existing is not null && oldPath is not null &&
-                    !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) && File.Exists(newPath))
-                {
-                    ToolStatusText.Text = "Профиль с таким названием уже существует.";
-                    return;
-                }
-
-                try
-                {
-                    if (existing is null)
-                    {
-                        _profileSaveTimer.Stop();
-                        if (!SaveCurrentProfile())
-                        {
-                            ToolStatusText.Text = "Не удалось сохранить текущий профиль.";
-                            return;
-                        }
-
-                        EditorProfileData newProfile = new()
-                        {
-                            Name = profileName,
-                            ColorHex = _dialogColor,
-                            KeyColors = new Dictionary<string, string>(StringComparer.Ordinal),
-                            Groups = new List<EditorGroupData>()
-                        };
-                        WriteAllTextAtomically(newPath, JsonSerializer.Serialize(newProfile, ProfileJsonOptions));
-
-                        _keyColors.Clear();
-                        _groups.Clear();
-                        _selectedKeys.Clear();
-                        foreach (string key in _keyGlows.Keys) UpdateKeyVisual(key);
-                        _activeProfileName = profileName;
-                        _activeProfileColor = _dialogColor;
-                        _lastHardwareFrameSignature = null;
-                        RenderSelection();
-                        ScheduleHardwareFrame();
-                        RenameProfileOrderEntry(null, newPath);
-                        ShowGroupsManager();
-                    }
-                    else
-                    {
-                        bool active = oldPath is not null &&
-                            string.Equals(IOPath.GetFullPath(oldPath), IOPath.GetFullPath(ProfilePath(_activeProfileName)), StringComparison.OrdinalIgnoreCase);
-                        string previousActiveName = _activeProfileName;
-                        string previousActiveColor = _activeProfileColor;
-
-                        existing.Name = profileName;
-                        existing.ColorHex = _dialogColor;
-
-                        if (active)
-                        {
-                            _activeProfileName = profileName;
-                            _activeProfileColor = _dialogColor;
-                            if (!SaveCurrentProfile())
-                            {
-                                _activeProfileName = previousActiveName;
-                                _activeProfileColor = previousActiveColor;
-                                ToolStatusText.Text = "Не удалось сохранить изменения профиля.";
-                                return;
-                            }
-                        }
-                        else
-                        {
-                            WriteAllTextAtomically(newPath, JsonSerializer.Serialize(existing, ProfileJsonOptions));
-                        }
-
-                        if (oldPath is not null &&
-                            !string.Equals(IOPath.GetFullPath(oldPath), IOPath.GetFullPath(newPath), StringComparison.OrdinalIgnoreCase) &&
-                            File.Exists(oldPath))
-                            File.Delete(oldPath);
-
-                        RenameProfileOrderEntry(oldPath, newPath);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Debug.WriteLine("Profile create or update failed: " + ex.Message);
-                    ToolStatusText.Text = "Не удалось сохранить профиль.";
-                    return;
-                }
-
-                UpdateProfileButton();
-                CloseModal();
-                ToggleProfilesFlyout();
-            }),
-            ("Отмена", () => { CloseModal(); ToggleProfilesFlyout(); }));
+        ToolStatusText.Text = "Профиль с таким названием уже существует.";
+        return;
     }
+    if (existing is not null && oldPath is not null &&
+        !string.Equals(oldPath, newPath, StringComparison.OrdinalIgnoreCase) && File.Exists(newPath))
+    {
+        ToolStatusText.Text = "Профиль с таким названием уже существует.";
+        return;
+    }
+
+    try
+    {
+        if (existing is null)
+        {
+            _profileSaveTimer.Stop();
+            if (!SaveCurrentProfile())
+            {
+                ToolStatusText.Text = "Не удалось сохранить текущий профиль.";
+                return;
+            }
+
+            EditorProfileData newProfile = new()
+            {
+                Name = profileName,
+                ColorHex = color,
+                KeyColors = new Dictionary<string, string>(StringComparer.Ordinal),
+                Groups = new List<EditorGroupData>()
+            };
+            WriteAllTextAtomically(newPath, JsonSerializer.Serialize(newProfile, ProfileJsonOptions));
+
+            _keyColors.Clear();
+            _groups.Clear();
+            _selectedKeys.Clear();
+            foreach (string key in _keyGlows.Keys) UpdateKeyVisual(key);
+            _activeProfileName = profileName;
+            _activeProfileColor = color;
+            _lastHardwareFrameSignature = null;
+            RenderSelection();
+            ScheduleHardwareFrame();
+            RenameProfileOrderEntry(null, newPath);
+            ShowGroupsManager();
+        }
+        else
+        {
+            bool active = oldPath is not null &&
+                string.Equals(IOPath.GetFullPath(oldPath), IOPath.GetFullPath(ProfilePath(_activeProfileName)), StringComparison.OrdinalIgnoreCase);
+            string previousActiveName = _activeProfileName;
+            string previousActiveColor = _activeProfileColor;
+
+            existing.Name = profileName;
+            existing.ColorHex = color;
+
+            if (active)
+            {
+                _activeProfileName = profileName;
+                _activeProfileColor = color;
+                if (!SaveCurrentProfile())
+                {
+                    _activeProfileName = previousActiveName;
+                    _activeProfileColor = previousActiveColor;
+                    ToolStatusText.Text = "Не удалось сохранить изменения профиля.";
+                    return;
+                }
+            }
+            else
+            {
+                WriteAllTextAtomically(newPath, JsonSerializer.Serialize(existing, ProfileJsonOptions));
+            }
+
+            if (oldPath is not null &&
+                !string.Equals(IOPath.GetFullPath(oldPath), IOPath.GetFullPath(newPath), StringComparison.OrdinalIgnoreCase) &&
+                File.Exists(oldPath))
+                File.Delete(oldPath);
+
+            RenameProfileOrderEntry(oldPath, newPath);
+        }
+    }
+    catch (Exception ex)
+    {
+        Debug.WriteLine("Profile create or update failed: " + ex.Message);
+        ToolStatusText.Text = "Не удалось сохранить профиль.";
+        return;
+    }
+
+    UpdateProfileButton();
+    CloseModal();
+    ToggleProfilesFlyout();
+}
 }

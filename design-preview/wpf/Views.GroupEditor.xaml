@@ -1,0 +1,101 @@
+<!--
+  ============================================================================
+  Focus — Group editor (create / rename a group, choose keys)
+  ============================================================================
+  Replaces ShowGroupEditor() and the inline variant. Fields: name, colour, and
+  an explicit key-set summary. The actual key picking happens on the keyboard
+  behind the dialog; this component only reports how many keys are in the set.
+
+  DataContext contract (see CONTRACT.md → GroupEditorModel):
+      Title              string        "Новая группа" / "Изменить группу"
+      NameText           string        two-way
+      NameMaxLength      int
+      NameCounter        string
+      Swatches           IEnumerable     items: { Brush, HexValue, IsSelected }
+      PickSwatchCommand  ICommand
+      KeysCountLabel     string        "Клавиш в группе: 12"
+      ClearKeysCommand   ICommand      "Снять выделение"
+      SaveText           string
+      SaveCommand        ICommand
+      CancelCommand      ICommand
+  ============================================================================
+-->
+<UserControl x:Class="VeigarK643.Shell.Presentation.Views.GroupEditor"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             HorizontalAlignment="Center" VerticalAlignment="Center"
+             Width="{StaticResource Focus.Size.ModalWidth}">
+
+    <Border Style="{StaticResource Focus.Card}"
+            Effect="{StaticResource Focus.Shadow.Modal}"
+            Padding="{StaticResource Focus.Pad.Modal}">
+        <StackPanel>
+
+            <TextBlock Text="{Binding Title}" Style="{StaticResource Focus.Text.Title}"
+                       TextAlignment="Center" />
+
+            <!-- Name -->
+            <Grid Margin="0,16,0,0">
+                <TextBlock Text="Название группы" Style="{StaticResource Focus.Text.Caption}" />
+                <TextBlock Text="{Binding NameCounter}" Style="{StaticResource Focus.Text.Muted}"
+                           HorizontalAlignment="Right" Margin="0,0,1,5" />
+            </Grid>
+            <TextBox Text="{Binding NameText, UpdateSourceTrigger=PropertyChanged}"
+                     Style="{StaticResource Focus.TextBox}"
+                     MaxLength="{Binding NameMaxLength}" />
+
+            <!-- Colour -->
+            <TextBlock Text="Цвет группы" Style="{StaticResource Focus.Text.Caption}"
+                       Margin="0,14,0,5" />
+            <ItemsControl ItemsSource="{Binding Swatches}"
+                          ItemTemplate="{StaticResource Focus.Swatch}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.Resources>
+                    <Style TargetType="{x:Type ContentPresenter}">
+                        <Setter Property="Margin" Value="0,0,6,6" />
+                    </Style>
+                </ItemsControl.Resources>
+            </ItemsControl>
+
+            <!-- Key set summary -->
+            <Border Background="{StaticResource Focus.Well}"
+                    BorderBrush="{StaticResource Focus.Edge}" BorderThickness="1"
+                    CornerRadius="{StaticResource Focus.Radius.S}"
+                    Padding="12,10" Margin="0,10,0,0">
+                <Grid>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding KeysCountLabel}" Style="{StaticResource Focus.Text.Secondary}" />
+                        <TextBlock Text="Клавиши выбираются на клавиатуре позади окна."
+                                   Style="{StaticResource Focus.Text.Muted}" TextWrapping="Wrap"
+                                   Margin="0,3,0,0" />
+                    </StackPanel>
+                    <Button Content="Снять" Style="{StaticResource Focus.Button}"
+                            HorizontalAlignment="Right" VerticalAlignment="Center"
+                            Padding="10,5" FontSize="10.5"
+                            Command="{Binding ClearKeysCommand}" />
+                </Grid>
+            </Border>
+
+            <!-- Actions -->
+            <Grid Margin="0,18,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Content="{Binding CancelText, FallbackValue='Отмена'}"
+                        Style="{StaticResource Focus.Button}"
+                        Command="{Binding CancelCommand}" />
+
+                <Button Grid.Column="2" Content="{Binding SaveText}"
+                        Style="{StaticResource Focus.Button.Primary}"
+                        Command="{Binding SaveCommand}" />
+            </Grid>
+        </StackPanel>
+    </Border>
+</UserControl>
